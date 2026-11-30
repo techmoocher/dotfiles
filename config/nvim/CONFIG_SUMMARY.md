@@ -39,7 +39,9 @@ The theme is applied before plugins so lualine's `theme = "auto"` reads its colo
 | `MeanderingProgrammer/render-markdown.nvim` | `a67f8261` (v8.14.13) | In-buffer markdown rendering |
 | `nvim-lualine/lualine.nvim` | `221ce6b2` | Per-window statusline |
 | `nvim-tree/nvim-web-devicons` | `0dc0cfb0` | Icons for lualine and render-markdown |
-| `lukas-reineke/indent-blankline.nvim` | `f1e186e4` (v3.10.1, pinned via `version`) | Indentation guides + Treesitter scope; loads on `BufReadPost`/`BufNewFile` |
+| `lukas-reineke/indent-blankline.nvim` | `fbc6d882` (v3.11.0, `master`) | Indentation guides + Treesitter scope; loads on `BufReadPost`/`BufNewFile` |
+
+**Version policy:** plugin specs track the latest upstream revision of their default branch. No `version`, `tag` or `commit` constraints unless one is required for compatibility or stability; such an exception must be commented in the spec and listed here. Reproducibility comes from `lazy-lock.json`, which lazy.nvim updates. Update one plugin at a time (`:Lazy update <name>`) when working on it, and review the lockfile diff. (nvim-treesitter's `branch = "main"` selects its maintained rewrite branch; it isn't a version pin.)
 
 ## 2a. Indentation guides (`lua/plugins/ui/indent.lua`)
 
@@ -98,8 +100,8 @@ Neovim ≥ 0.12, `git`, `curl`, `tar`, `tree-sitter` CLI ≥ 0.26.1 (package man
 |---|---|
 | Add a parser | Add it to `parsers` in `lua/plugins/treesitter.lua` and restart (installs in the background; `:e` reloads an open buffer), or `:TSInstall <lang>` |
 | Update parsers | `:TSUpdate`. Runs automatically after nvim-treesitter updates (`build`). Parser revisions are pinned by the nvim-treesitter commit |
-| Update plugins | `:Lazy update`, then review the `lazy-lock.json` diff before committing. indent-blankline stays on v3.10.1 until `version` in `ui/indent.lua` is raised |
-| Restore pinned plugins | `:Lazy restore`, then `:TSUpdate` |
+| Update plugins | `:Lazy update <name>` for one plugin (or `:Lazy update` for all), then review the `lazy-lock.json` diff before committing |
+| Restore locked revisions | `:Lazy restore`, then `:TSUpdate` |
 | Remove unused plugins | `:Lazy clean` (updates `lazy-lock.json`) |
 | Health | `:checkhealth` (expected: 0 errors; render-markdown warns about optional html/latex/yaml parsers) |
 | Sync to dotfiles | Review `diff -r ~/.config/nvim ~/workspace/dotfiles/config/nvim`, copy changed files, remove deleted ones, check `git -C ~/workspace/dotfiles status` |
@@ -117,5 +119,4 @@ Neovim ≥ 0.12, `git`, `curl`, `tar`, `tree-sitter` CLI ≥ 0.26.1 (package man
   - they update with ibl's 200 ms debounce after cursor movement or edits
   - opening the first file costs ~5–10 ms extra (plugin load + first refresh)
   - the 512 KB limit is duplicated in `plugins/treesitter.lua` and `plugins/ui/indent.lua`
-  - a newer ibl release (v3.11.0, Nov 2026) exists but isn't adopted
 - **No LSP, completion, finder, file explorer, git signs or terminal management yet** (later phases).
