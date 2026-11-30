@@ -1,6 +1,6 @@
 # Neovim Config — Summary
 
-> Snapshot: 2026-11-30 (Phase 1.1: indentation guides) · Neovim **v0.12.6** · lazy.nvim · 6 plugins
+> Snapshot: 2026-11-30 (Phase 1.2: gitsigns) · Neovim **v0.12.6** · lazy.nvim · 7 plugins
 > Live config: `~/.config/nvim` · Repo snapshot: `~/workspace/dotfiles/config/nvim`
 
 ## 1. Layout
@@ -21,8 +21,9 @@ nvim/
     └── plugins/
         ├── treesitter.lua      # parser list + highlight autocmd
         ├── markdown.lua        # render-markdown.nvim
+        ├── git.lua             # gitsigns.nvim: hunk signs, previews, staging
         └── ui/
-            ├── indent.lua      # indentation guides (indent-blankline.nvim)
+            ├── indent-blankline.lua  # indentation guides
             └── lualine.lua     # statusline
 ```
 
@@ -40,10 +41,11 @@ The theme is applied before plugins so lualine's `theme = "auto"` reads its colo
 | `nvim-lualine/lualine.nvim` | `221ce6b2` | Per-window statusline |
 | `nvim-tree/nvim-web-devicons` | `0dc0cfb0` | Icons for lualine and render-markdown |
 | `lukas-reineke/indent-blankline.nvim` | `fbc6d882` (v3.11.0, `master`) | Indentation guides + Treesitter scope; loads on `BufReadPost`/`BufNewFile` |
+| `lewis6991/gitsigns.nvim` | `8ea60d7e` (`main`, 2026-11-27; after v2.1.0) | Git hunk signs, previews, (un)staging, `ih` text object; loads on `BufReadPre`/`BufNewFile` |
 
 **Version policy:** plugin specs track the latest upstream revision of their default branch. No `version`, `tag` or `commit` constraints unless one is required for compatibility or stability; such an exception must be commented in the spec and listed here. Reproducibility comes from `lazy-lock.json`, which lazy.nvim updates. Update one plugin at a time (`:Lazy update <name>`) when working on it, and review the lockfile diff. (nvim-treesitter's `branch = "main"` selects its maintained rewrite branch; it isn't a version pin.)
 
-## 2a. Indentation guides (`lua/plugins/ui/indent.lua`)
+## 2a. Indentation guides (`lua/plugins/ui/indent-blankline.lua`)
 
 - **Guides:** `│` for spaces and for leading tabs. In Go, the leading `→` tab markers become guides; mid-line tabs still show `→` and trailing `·` is unchanged.
 - **Scope:** highlights the current Treesitter scope (`show_start`/`show_end` off). For Python that's the enclosing function, not the `if`. Files without a parser get guides but no scope.
@@ -53,6 +55,59 @@ The theme is applied before plugins so lualine's `theme = "auto"` reads its colo
   - files over 512 KB: an `ACTIVE` hook that checks the file size once per buffer and caches it in `b:ibl_small_file`
 - **Toggle:** `:IBLToggle` / `:IBLToggleScope` (native commands; no keymaps). Commands exist once a file has been opened.
 - **Colours** come from the colorscheme (`IblIndent`, `IblScope`).
+
+## 2b. Git (`lua/plugins/git.lua`, gitsigns.nvim)
+
+Lightweight hunk-level Git in the gutter; not a full Git client. Diffs are against the **index**.
+
+**Gutter**
+
+| Change | Unstaged | Staged |
+|---|---|---|
+| Added | `┃` green | `│` dimmed green |
+| Modified | `┃` blue | `│` dimmed blue |
+| Deleted | `▁` red | `▁` dimmed red |
+| Top deletion | `▔` red | `▔` dimmed red |
+| Modified + deleted | `~` blue | `~` dimmed blue |
+| Untracked | `┆` green | — |
+
+- **Colours:** come from `GitSignsAdd`/`Change`/`Delete` in the colorscheme. gitsigns derives the other groups itself: staged at 50% brightness, untracked → Add, top-delete → Delete, change-delete → Change, previews → `DiffAdd`/`DiffDelete`.
+- **`~` is rare:** `diffopt` contains `linematch`, so gitsigns usually splits "change + delete" into separate change and delete hunks.
+- **Untracked files** get `┆` signs (`attach_to_untracked`). Ignored files attach but show nothing. Files outside a repository aren't attached.
+- **Off by default:** whole-line highlights, line-number highlights, word diff and line blame. Watching `.git` is on, so outside `git add`/`commit` updates the signs.
+
+**Keymaps** (buffer-local, only in attached buffers)
+
+| Key | Mode | Action |
+|---|---|---|
+| `]h` / `[h` | n | Next / previous unstaged hunk (accepts a count; wraps with `'wrapscan'`; `[h` lands on the hunk's last line). Native `]c`/`[c` unchanged |
+| `<leader>hp` | n | Floating hunk preview (rounded border) |
+| `<leader>hi` | n | Inline hunk preview |
+| `<leader>hs` | n | Stage the hunk; on a staged hunk, unstage it |
+| `<leader>hs` | x | Stage/unstage only the selected lines (selection direction doesn't matter) |
+| `<leader>hd` | n | Diff against the index in a split (the index side is editable; close with `:q`) |
+| `ih` | o, x | Git hunk text object (`dih`, `yih`, `vih`) |
+
+**Commands**
+- No keymaps (destructive, discard uncommitted changes): `:Gitsigns reset_hunk`, `:Gitsigns reset_buffer`.
+- Others: `:Gitsigns blame_line`, `:Gitsigns blame`, `:Gitsigns toggle_current_line_blame`, `:Gitsigns setqflist`, `:Gitsigns diffthis <rev>`, `:Gitsigns stage_buffer`. See `:h gitsigns`.
+
+**Optional line blame (disabled).** To enable, uncomment three things:
+1. the `current_line_blame*` block in `lua/plugins/git.lua`;
+2. the `<leader>hb` (full blame popup) and `<leader>hB` (toggle) mappings in `on_attach`;
+3. `GitSignsCurrentLineBlame` in `colors/cherryblossom.lua`.
+
+Then restart. Format: `<author>, <YYYY-MM-DD>, <sha>`, right-aligned, after 500 ms, hidden while Neovim is unfocused; uncommitted lines show `Uncommitted changes`. Notes:
+- your own commits show as **`You`** (upstream behaviour);
+- `<abbrev_sha>` is 8 characters;
+- on lines that fill the window nothing is shown;
+- in narrow splits the text is clipped at the window edge.
+
+**Performance** (measured 2026-11-30)
+- **Load and attach:** loading costs ~7 ms on the first file read. Attaching happens asynchronously ~30–100 ms after startup.
+- **Updates:** signs update ~100 ms after an edit (the `update_debounce`), and `nav_hunk` takes <1 ms. A 640 KB tracked file needs ~140 ms per edit update, so the 512 KB policy isn't applied: gitsigns keeps its own 40,000-line limit.
+- **Untracked files:** 5000 of them in a repo don't slow attaching.
+- **Outside a repo:** 4 short `git` calls when opening the file, none afterwards.
 
 ## 3. Options (`lua/config/options.lua`)
 
@@ -71,6 +126,8 @@ The theme is applied before plugins so lualine's `theme = "auto"` reads its colo
 | n | `<C-Down>` / `<C-Up>` | Next / previous paragraph (`}` / `{`) |
 | i | `<C-Down>` / `<C-Up>` | Same, without leaving insert (`<C-o>}` / `<C-o>{`) |
 
+Git hunk keymaps (`]h`, `[h`, `<leader>h*`, `ih`) are buffer-local and defined by gitsigns; see §2b. `<leader>h` is reserved for Git hunk operations.
+
 ## 5. Autocommands
 
 | Group | Event | Purpose |
@@ -80,7 +137,7 @@ The theme is applied before plugins so lualine's `theme = "auto"` reads its colo
 
 ## 6. Colorscheme
 
-`colors/cherryblossom.lua` is a native colorscheme (`:colorscheme cherryblossom`, sets `g:colors_name`, fires `ColorScheme`). Palette: background `#120A10`, accent `#FF8FC7`. It is the single owner of theme highlights: core UI, syntax, Treesitter fallbacks, diagnostics, diff, LSP references, indent guides (`IblIndent` = `border #3A2232`, `IblScope` = `mauve #B96F99`), and pre-styled Telescope/NvimTree/GitSigns groups. Lazy's window uses `NormalFloat`/`FloatBorder` from the theme. Don't redefine these groups elsewhere.
+`colors/cherryblossom.lua` is a native colorscheme (`:colorscheme cherryblossom`, sets `g:colors_name`, fires `ColorScheme`). Palette: background `#120A10`, accent `#FF8FC7`. It is the single owner of theme highlights: core UI, syntax, Treesitter fallbacks, diagnostics, diff, LSP references, indent guides (`IblIndent` = `border #3A2232`, `IblScope` = `mauve #B96F99`), gitsigns (`GitSignsAdd`/`Change`/`Delete`; `GitSigns*Inline` for word-level changes in hunk previews, replacing upstream's reverse-video fallback; an optional, commented-out `GitSignsCurrentLineBlame`), and pre-styled Telescope/NvimTree groups. Lazy's window uses `NormalFloat`/`FloatBorder` from the theme. Don't redefine these groups elsewhere.
 
 ## 7. Treesitter
 
@@ -118,5 +175,10 @@ Neovim ≥ 0.12, `git`, `curl`, `tar`, `tree-sitter` CLI ≥ 0.26.1 (package man
 - **Indent guides:**
   - they update with ibl's 200 ms debounce after cursor movement or edits
   - opening the first file costs ~5–10 ms extra (plugin load + first refresh)
-  - the 512 KB limit is duplicated in `plugins/treesitter.lua` and `plugins/ui/indent.lua`
-- **No LSP, completion, finder, file explorer, git signs or terminal management yet** (later phases).
+  - the 512 KB limit is duplicated in `plugins/treesitter.lua` and `plugins/ui/indent-blankline.lua`
+- **Git (gitsigns):**
+  - lualine's `diff` counter runs its own `git diff` and refreshes on save or buffer enter, while gitsigns signs update as you type. Both compare against the index, so the counts agree after a save.
+  - `]h`/`[h` skip staged hunks (the upstream default target is unstaged).
+  - ignored files are attached but get no signs.
+- **`diffopt`** contains both `linematch:40` (Neovim default) and `linematch:60` (appended in `options.lua`). This is harmless but redundant.
+- **No LSP, completion, finder, file explorer or terminal management yet** (later phases).

@@ -117,6 +117,19 @@ hi("DiffText",   { bg = "#2A3150" })
 hi("GitSignsAdd",    { fg = c.green })
 hi("GitSignsChange", { fg = c.blue })
 hi("GitSignsDelete", { fg = c.red })
+-- Staged (dimmed), untracked, topdelete, changedelete and preview groups are
+-- derived from the three above (and Diff*) by gitsigns itself.
+-- Word-level changes inside hunk previews (upstream falls back to the
+-- reverse-video TermCursor): slightly stronger versions of the Diff* colors.
+hi("GitSignsAddInline",    { bg = "#24402B" })
+hi("GitSignsDeleteInline", { bg = "#4A1C2A" })
+hi("GitSignsChangeInline", { link = "DiffText" })
+
+-- Optional inline Git blame (enable together with lua/plugins/git.lua).
+-- hi("GitSignsCurrentLineBlame", {
+--   fg = c.comment,
+--   italic = true,
+-- })
 
 -- Treesitter (fallback)
 hi("@comment",  { link = "Comment" })
