@@ -1,6 +1,4 @@
 local g = vim.g
-local api = vim.api
-local lsp = vim.lsp
 local opt = vim.opt
 
 
@@ -12,16 +10,11 @@ opt.scrolloff = 8
 opt.number = true
 opt.relativenumber = true
 opt.cursorline = true
+-- Line-number colors are owned by colors/cherryblossom.lua.
 
-api.nvim_set_hl(0, "LineNr",        { fg = "#d7b2c6" })
---api.nvim_set_hl(0, "LineNr",        { fg = "#caa3b8" })
-api.nvim_set_hl(0, "LineNrAbove",   { fg = "#ffe6f2" })
-api.nvim_set_hl(0, "LineNrBelow",   { fg = "#ffd6eb" })
-api.nvim_set_hl(0, "CursorLineNr",  { fg = "#ff69be", bold = true })
---api.nvim_set_hl(0, "CursorLineNr", { fg = "#ff69be", bold = true })
---api.nvim_set_hl(0, "LineNrAbove", { fg = "#ffd6eb" })
-
---- ### IDENTATION ### ---
+--- ### INDENTATION ### ---
+-- Global defaults. Neovim's runtime ftplugins may override per language
+-- (e.g. Go uses tabs, per gofmt); use after/ftplugin/<ft>.lua to override those.
 opt.expandtab = true
 opt.shiftwidth = 4
 opt.tabstop = 4
@@ -53,14 +46,12 @@ opt.splitkeep = "screen"
 opt.splitright = true
 opt.splitbelow = true
 
-opt.undofile = true
 opt.swapfile = true
 opt.backup = false
 opt.writebackup = false
-opt.autoread = true 
+opt.autoread = true
 
 opt.smoothscroll = true
---opt.endofline = false
 
 opt.inccommand = "split"
 opt.confirm = true
@@ -76,5 +67,11 @@ opt.lazyredraw = true
 g.mapleader = " "
 g.maplocalleader = " "
 
---- ### LSP ### ---
-lsp.enable("jdtls")
+--- ### PROVIDERS ### ---
+-- No remote plugins are used. Disabling the providers skips the slow host
+-- probes (the python3 one cost ~190 ms when opening Python files) and their
+-- :checkhealth warnings.
+g.loaded_python3_provider = 0
+g.loaded_node_provider = 0
+g.loaded_perl_provider = 0
+g.loaded_ruby_provider = 0

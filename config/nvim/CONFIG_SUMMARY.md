@@ -1,136 +1,106 @@
-# Neovim Config — Current State Summary
+# Neovim Config — Summary
 
-> Snapshot taken 2026-11-30 · Neovim **v0.12.6** · ~600 lines of Lua · not under git
+> Snapshot: 2026-11-30 (end of Phase 0) · Neovim **v0.12.6** · lazy.nvim · 5 plugins
+> Live config: `~/.config/nvim` · Repo snapshot: `~/workspace/dotfiles/config/nvim`
 
 ## 1. Layout
 
 ```
 nvim/
-├── init.lua                  # entry: options → keymaps → autocmds → lazy
-├── lazy-lock.json            # 7 plugins pinned
-├── ftplugin/                 # c, cpp, go, java, lua, python, rust, sh, conf
+├── init.lua                    # entry point (load order below)
+├── lazy-lock.json              # pinned plugin commits
+├── CONFIG_SUMMARY.md           # this file
+├── colors/
+│   └── cherryblossom.lua       # custom colorscheme (owns all theme highlights)
 └── lua/
     ├── config/
-    │   ├── options.lua       # editor options, leader, LSP enable
-    │   ├── keymaps.lua       # 4 keymaps
-    │   ├── autocmds.lua      # 2 autocmds
-    │   └── lazy.lua          # lazy.nvim bootstrap + setup
+    │   ├── options.lua         # editor options, leader, providers
+    │   ├── keymaps.lua         # 4 keymaps
+    │   ├── autocmds.lua        # Python indent workaround
+    │   └── lazy.lua            # lazy.nvim bootstrap + setup
     └── plugins/
-        ├── colorscheme.lua   # loads custom theme (via plenary.nvim)
-        ├── treesitter.lua
-        ├── markdown.lua
-        ├── themes/cherry-blossom.lua   # hand-written colorscheme
+        ├── treesitter.lua      # parser list + highlight autocmd
+        ├── markdown.lua        # render-markdown.nvim
         └── ui/
-            ├── lualine.lua             # ACTIVE statusline spec
-            └── lualine/                # modular statusline (NOT loaded, see §7)
-                ├── init.lua, config.lua, components.lua, colors.lua, utils.lua
+            └── lualine.lua     # statusline
 ```
 
-Load order: `config.options` → `config.keymaps` → `config.autocmds` → `config.lazy`.
-`init.lua` also has commented-out `require("config.lsp.mason")` / `require("config.lsp")` — those files don't exist.
+**Load order** (`init.lua`): `config.options` → `config.keymaps` → `config.autocmds` →
+`:colorscheme cherryblossom` → `config.lazy` (plugins).
+The theme is applied before plugins so lualine's `theme = "auto"` reads its colors.
 
-## 2. Plugins (lazy.nvim)
+## 2. Plugins
 
-| Plugin | Purpose | Notes |
+| Plugin | Commit | Purpose |
 |---|---|---|
-| `folke/lazy.nvim` | Plugin manager | Rounded border UI; imports `plugins` and `plugins.ui` |
-| `nvim-lua/plenary.nvim` | Lua utility lib | Used only as a host to run the custom theme (`lazy=false`, `priority=1000`) |
-| `nvim-treesitter/nvim-treesitter` (`main` branch) | Syntax highlighting | Starts TS on every normal buffer < 512 KB. No parser list is configured |
-| `MeanderingProgrammer/render-markdown.nvim` | Pretty markdown in-buffer | `line_breaks = true` |
-| `nvim-mini/mini.nvim` | Dependency of render-markdown (icons) | Whole suite installed, nothing else used |
-| `nvim-lualine/lualine.nvim` | Statusline | |
-| `nvim-tree/nvim-web-devicons` | Icons for lualine | |
-
-**Installed Treesitter parsers** (in `~/.local/share/nvim/site/parser`): `c`, `cpp`, `java`, `python`, `comment` + the ones bundled with Neovim (`lua`, `vim`, `vimdoc`, `query`, `markdown`, `markdown_inline`, `c`).
+| `folke/lazy.nvim` | `306a0552` | Plugin manager (rounded UI border, luarocks disabled) |
+| `nvim-treesitter/nvim-treesitter` (`main`) | `d3b72927` | Parser/query installer; not lazy-loadable |
+| `MeanderingProgrammer/render-markdown.nvim` | `a67f8261` (v8.14.13) | In-buffer markdown rendering |
+| `nvim-lualine/lualine.nvim` | `221ce6b2` | Per-window statusline |
+| `nvim-tree/nvim-web-devicons` | `0dc0cfb0` | Icons for lualine and render-markdown |
 
 ## 3. Options (`lua/config/options.lua`)
 
-**Appearance**
-- `termguicolors`, `number` + `relativenumber`, `cursorline`
-- `signcolumn = "yes:2"` (always 2 columns), `scrolloff = 8`, `wrap = false`
-- `list` on, with `trail=·`, `nbsp=◇`, `tab=→ `, `extends=▸`, `precedes=◂`
-
-**Indentation** — 4 spaces everywhere (`expandtab`, `shiftwidth/tabstop/softtabstop = 4`), `smartindent`, `autoindent`
-
-**Editing**
-- `clipboard = "unnamedplus"` (system clipboard)
-- `undofile` (persistent undo), `swapfile` on, no backup files, `autoread`
-- `ignorecase` + `smartcase` search
-- `splitright`, `splitbelow`, `splitkeep = "screen"`
-- `smoothscroll`, `inccommand = "split"` (live `:s` preview), `confirm`
-- `history = 100`
-
-**Performance** — `timeoutlen = 500`, `updatetime = 200`, `lazyredraw`, `diffopt += linematch:60`
-
-**Leader** — `<Space>` for both `mapleader` and `maplocalleader`
-
-**LSP** — `vim.lsp.enable("jdtls")` (only LSP line in the config)
+- **Appearance:** `termguicolors`, `number` + `relativenumber`, `cursorline`, `signcolumn = "yes:2"`, `scrolloff = 8`, `nowrap`, `list` with `trail=· nbsp=◇ tab=→  extends=▸ precedes=◂`
+- **Indentation:** 4 spaces (`expandtab`, `shiftwidth/tabstop/softtabstop = 4`), `smartindent`, `autoindent`. Neovim's runtime ftplugins may override per language: **Go uses tabs** (gofmt style). Put overrides in `after/ftplugin/<ft>.lua`.
+- **Editing:** `clipboard = "unnamedplus"` (wl-copy on Wayland), `undofile`, `swapfile`, `nobackup`, `nowritebackup`, `autoread`, `ignorecase` + `smartcase`, `splitright`, `splitbelow`, `splitkeep = "screen"`, `smoothscroll`, `inccommand = "split"`, `confirm`, `history = 100`
+- **Performance/timing:** `diffopt += linematch:60`, `timeoutlen = 500`, `updatetime = 200`, `lazyredraw`
+- **Leader:** `<Space>` (leader and localleader), set before lazy.nvim loads
+- **Providers:** python3, node, perl, ruby disabled (no remote plugins; skips a ~190 ms probe on Python files)
 
 ## 4. Keymaps (`lua/config/keymaps.lua`)
 
 | Mode | Key | Action |
 |---|---|---|
-| n | `<C-Down>` | Next paragraph (`}`) |
-| n | `<C-Up>` | Previous paragraph (`{`) |
-| i | `<C-Down>` | Next paragraph without leaving insert |
-| i | `<C-Up>` | Previous paragraph without leaving insert |
+| n | `<C-Down>` / `<C-Up>` | Next / previous paragraph (`}` / `{`) |
+| i | `<C-Down>` / `<C-Up>` | Same, without leaving insert (`<C-o>}` / `<C-o>{`) |
 
-No leader mappings are defined yet.
+## 5. Autocommands
 
-## 5. Autocommands (`lua/config/autocmds.lua`)
-
-1. **`ColorScheme`** → set `fillchars.eob = "~"` and colour `EndOfBuffer` `#af9eaa`.
-2. **`FileType python`** → re-enable regex syntax and use `python#GetIndent` as `indentexpr` (workaround for Python indentation under Treesitter).
-
-Plus, in `treesitter.lua`: a `UserTreesitter` group that runs `vim.treesitter.start()` on every `FileType` (skips special buffers and files > 512 KB).
-
-## 6. UI
-
-**Theme: "cherryblossom"** (`lua/plugins/themes/cherry-blossom.lua`) — hand-rolled dark pink/sakura palette (`bg #120A10`, accent `#FF8FC7`). Defines highlights for:
-- Core UI, popup menu, floats, statusline, tabline
-- Syntax groups + basic Treesitter `@` captures
-- Diagnostics (with undercurl), diff, LSP references
-- Pre-styled for plugins that are **not installed**: GitSigns, Telescope, NvimTree
-
-**Statusline (lualine)** — `theme = "auto"`, powerline separators, per-window (not global):
-- left: `mode` · `branch` (peach, bold) · `diff` · `diagnostics` · `filename`
-- right: `encoding` · `fileformat` · `filetype` · `progress` · `location`
-
-**Other** — `LazyBorder` highlight hard-coded to Catppuccin-like colours (`#313244` / `#1e1e2e`).
-
-## 7. Issues / dead code found
-
-| # | Where | What |
+| Group | Event | Purpose |
 |---|---|---|
-| 1 | `options.lua:80` | `vim.lsp.enable("jdtls")` does nothing: no `lsp/jdtls.lua` and no `nvim-lspconfig`, so `vim.lsp.config.jdtls` is empty. **There is effectively no LSP.** |
-| 2 | `plugins/ui/lualine/` | Both `ui/lualine.lua` and `ui/lualine/init.lua` resolve to module `plugins.ui.lualine`; Neovim picks `lualine.lua`. The whole modular `lualine/` folder (components, colors, utils, config) is never loaded. |
-| 3 | `options.lua:16-21` | Custom `LineNr`/`LineNrAbove`/`LineNrBelow`/`CursorLineNr` colours are wiped by the theme's `highlight clear` (confirmed: `LineNr` ends up `#8E7A88`). |
-| 4 | `autocmds.lua:1` | The theme is applied by calling `setup()` directly, not via `:colorscheme`, so the `ColorScheme` autocmd never fires. |
-| 5 | `colorscheme.lua` | Theme is hosted inside `plenary.nvim`'s `config` — works, but a hack; it should be a real `colors/cherryblossom.lua`. |
-| 6 | `ftplugin/*.lua` | All 9 files set the same 4-space settings that are already global — redundant. |
-| 7 | `treesitter.lua` | No parser install list (the `main` branch needs `require("nvim-treesitter").install{...}`); no go/rust/bash/lua-extra parsers despite ftplugins for them. |
-| 8 | `options.lua` | `undofile` set twice; `history = 100` is far lower than the default 10000. |
-| 9 | `lazy.lua:37-48` | Old commented-out setup block left in. |
-| 10 | `markdown.lua` | Pulls all of `mini.nvim` just for icons (`mini.icons` or the existing `nvim-web-devicons` would do). |
+| `UserConfig` (`config/autocmds.lua`) | `FileType python` | Re-enables regex syntax (scheduled) because `python#GetIndent` reads syntax IDs and `vim.treesitter.start()` turns syntax off |
+| `UserTreesitter` (`plugins/treesitter.lua`) | `FileType` | Starts Treesitter highlighting in normal buffers (`buftype == ""`) whose file is ≤ 512 KB; silently skips filetypes without a parser |
 
-## 8. What a "mini IDE" is still missing
+## 6. Colorscheme
 
-| Area | Status |
+`colors/cherryblossom.lua` is a native colorscheme (`:colorscheme cherryblossom`, sets `g:colors_name`, fires `ColorScheme`). Palette: background `#120A10`, accent `#FF8FC7`. It is the single owner of theme highlights (core UI, syntax, Treesitter fallbacks, diagnostics, diff, LSP references, and pre-styled Telescope/NvimTree/GitSigns groups). Lazy's window uses `NormalFloat`/`FloatBorder` from the theme. Don't redefine these groups elsewhere.
+
+## 7. Treesitter
+
+- **Installed by nvim-treesitter** (into `~/.local/share/nvim/site`): `bash c comment cpp go java python rust`. `comment` highlights TODO/FIXME/NOTE in comments.
+- **Bundled with Neovim (not listed on purpose):** `lua markdown markdown_inline query vim vimdoc`.
+- `c` is listed despite being bundled: nvim-treesitter's cpp queries inherit its own c queries.
+- `require("nvim-treesitter").install(parsers)` runs at startup. It is asynchronous and installs only **missing** parsers (no network and ~2 ms when everything is present).
+- **Indentation** is not Treesitter-based (upstream marks it experimental). Languages use Neovim's runtime indent scripts (`python#GetIndent`, `cindent`, `GetJavaIndent`, …).
+
+## 8. External requirements
+
+Neovim ≥ 0.12, `git`, `curl`, `tar`, `tree-sitter` CLI ≥ 0.26.1 (package manager, not npm), a C compiler (gcc), `wl-copy`/`wl-paste` for the clipboard. A Nerd Font is assumed (statusline, icons).
+
+## 9. Maintenance
+
+| Task | How |
 |---|---|
-| LSP (go-to-def, hover, rename, diagnostics) | ❌ none working |
-| LSP/tool installer (e.g. Mason) | ❌ |
-| Autocompletion + snippets | ❌ (only built-in `<C-n>`) |
-| Fuzzy finder (files, grep, buffers) | ❌ |
-| File explorer | ❌ (only netrw) |
-| Git signs / blame / diff | ❌ (branch/diff in statusline only) |
-| Formatting / linting | ❌ |
-| Keymap discoverability (which-key) | ❌ |
-| Debugging (DAP) | ❌ |
-| Integrated terminal toggle | ❌ |
-| Syntax highlighting (Treesitter) | ✅ partial (5 parsers) |
-| Statusline | ✅ |
-| Colorscheme | ✅ custom |
-| Markdown rendering | ✅ |
-| Sensible editor defaults | ✅ |
+| Add a parser | Add it to `parsers` in `lua/plugins/treesitter.lua` and restart (installs in the background; `:e` reloads an open buffer), or `:TSInstall <lang>` |
+| Update parsers | `:TSUpdate`. Runs automatically after nvim-treesitter updates (`build`). Parser revisions are pinned by the nvim-treesitter commit |
+| Update plugins | `:Lazy update`, then review the `lazy-lock.json` diff before committing |
+| Restore pinned plugins | `:Lazy restore`, then `:TSUpdate` |
+| Remove unused plugins | `:Lazy clean` (updates `lazy-lock.json`) |
+| Health | `:checkhealth` (expected: 0 errors; render-markdown warns about optional html/latex/yaml parsers) |
+| Sync to dotfiles | Review `diff -r ~/.config/nvim ~/workspace/dotfiles/config/nvim`, copy changed files, remove deleted ones, check `git -C ~/workspace/dotfiles status` |
 
-Languages implied by `ftplugin/` and parsers: **C, C++, Java, Python, Go, Rust, Lua, Shell**.
+## 10. Known issues and limitations
+
+- **C++:** the first C++ file in a session costs ~0.5 s to compile the highlight queries (inherent to the large cpp grammar; cached for the rest of the session).
+- **Parsers are compiled locally;** the `.so` files are not versioned (only their source revisions are, via the nvim-treesitter commit).
+- **Fresh-machine bootstrap** clones lazy.nvim's `stable` tag rather than the locked commit, and in a fresh environment `:Lazy restore` leaves lazy.nvim there and drops its lockfile entry. The difference is CI-only commits today; don't commit such a lockfile change blindly.
+- **Pre-existing behaviour worth revisiting:**
+  - `smartindent` moves `#` lines to column 0 in filetypes without indent rules (e.g. `.conf`)
+  - `nowritebackup`
+  - `history = 100`
+  - `lazyredraw` (before adding UI plugins)
+  - Python hanging indent of +8 (Vim default `g:python_indent`)
+  - C/C++ `cinoptions` defaults
+- **lualine branch colour** `#FAB387` isn't from the Cherry Blossom palette.
+- **No LSP, completion, finder, file explorer, git signs or terminal management yet** (later phases).

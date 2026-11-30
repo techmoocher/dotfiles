@@ -1,11 +1,10 @@
 return {
     'MeanderingProgrammer/render-markdown.nvim',
-    dependencies = { 'nvim-treesitter/nvim-treesitter', 'nvim-mini/mini.nvim' },            -- mini.nvim suite
-    -- dependencies = { 'nvim-treesitter/nvim-treesitter', 'nvim-mini/mini.icons' },        -- standalone mini plugins
-    -- dependencies = { 'nvim-treesitter/nvim-treesitter', 'nvim-tree/nvim-web-devicons' }, -- nvim-web-devicons
+    -- Icons come from nvim-web-devicons (already used by lualine).
+    dependencies = { 'nvim-treesitter/nvim-treesitter', 'nvim-tree/nvim-web-devicons' },
     ---@module 'render-markdown'
     ---@type render.md.UserConfig
-    opts = {
-        line_breaks = true,
-    },
+    -- Defaults. (A former `line_breaks = true` was not a valid option in
+    -- render-markdown v8 and was ignored; `opts` keeps setup() being called.)
+    opts = {},
 }
