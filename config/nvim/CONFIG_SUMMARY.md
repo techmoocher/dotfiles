@@ -1,6 +1,6 @@
 # Neovim Config — Summary
 
-> Snapshot: 2026-11-30 (end of Phase 0) · Neovim **v0.12.6** · lazy.nvim · 5 plugins
+> Snapshot: 2026-11-30 (Phase 1.1: indentation guides) · Neovim **v0.12.6** · lazy.nvim · 6 plugins
 > Live config: `~/.config/nvim` · Repo snapshot: `~/workspace/dotfiles/config/nvim`
 
 ## 1. Layout
@@ -22,6 +22,7 @@ nvim/
         ├── treesitter.lua      # parser list + highlight autocmd
         ├── markdown.lua        # render-markdown.nvim
         └── ui/
+            ├── indent.lua      # indentation guides (indent-blankline.nvim)
             └── lualine.lua     # statusline
 ```
 
@@ -38,6 +39,18 @@ The theme is applied before plugins so lualine's `theme = "auto"` reads its colo
 | `MeanderingProgrammer/render-markdown.nvim` | `a67f8261` (v8.14.13) | In-buffer markdown rendering |
 | `nvim-lualine/lualine.nvim` | `221ce6b2` | Per-window statusline |
 | `nvim-tree/nvim-web-devicons` | `0dc0cfb0` | Icons for lualine and render-markdown |
+| `lukas-reineke/indent-blankline.nvim` | `f1e186e4` (v3.10.1, pinned via `version`) | Indentation guides + Treesitter scope; loads on `BufReadPost`/`BufNewFile` |
+
+## 2a. Indentation guides (`lua/plugins/ui/indent.lua`)
+
+- **Guides:** `│` for spaces and for leading tabs. In Go, the leading `→` tab markers become guides; mid-line tabs still show `→` and trailing `·` is unchanged.
+- **Scope:** highlights the current Treesitter scope (`show_start`/`show_end` off). For Python that's the enclosing function, not the `if`. Files without a parser get guides but no scope.
+- **Excluded:**
+  - ibl's defaults: help, checkhealth, man, gitcommit, plus the terminal/nofile/quickfix/prompt buftypes, which also covers the Lazy UI
+  - `markdown` (render-markdown draws its own layout)
+  - files over 512 KB: an `ACTIVE` hook that checks the file size once per buffer and caches it in `b:ibl_small_file`
+- **Toggle:** `:IBLToggle` / `:IBLToggleScope` (native commands; no keymaps). Commands exist once a file has been opened.
+- **Colours** come from the colorscheme (`IblIndent`, `IblScope`).
 
 ## 3. Options (`lua/config/options.lua`)
 
@@ -65,7 +78,7 @@ The theme is applied before plugins so lualine's `theme = "auto"` reads its colo
 
 ## 6. Colorscheme
 
-`colors/cherryblossom.lua` is a native colorscheme (`:colorscheme cherryblossom`, sets `g:colors_name`, fires `ColorScheme`). Palette: background `#120A10`, accent `#FF8FC7`. It is the single owner of theme highlights (core UI, syntax, Treesitter fallbacks, diagnostics, diff, LSP references, and pre-styled Telescope/NvimTree/GitSigns groups). Lazy's window uses `NormalFloat`/`FloatBorder` from the theme. Don't redefine these groups elsewhere.
+`colors/cherryblossom.lua` is a native colorscheme (`:colorscheme cherryblossom`, sets `g:colors_name`, fires `ColorScheme`). Palette: background `#120A10`, accent `#FF8FC7`. It is the single owner of theme highlights: core UI, syntax, Treesitter fallbacks, diagnostics, diff, LSP references, indent guides (`IblIndent` = `border #3A2232`, `IblScope` = `mauve #B96F99`), and pre-styled Telescope/NvimTree/GitSigns groups. Lazy's window uses `NormalFloat`/`FloatBorder` from the theme. Don't redefine these groups elsewhere.
 
 ## 7. Treesitter
 
@@ -85,7 +98,7 @@ Neovim ≥ 0.12, `git`, `curl`, `tar`, `tree-sitter` CLI ≥ 0.26.1 (package man
 |---|---|
 | Add a parser | Add it to `parsers` in `lua/plugins/treesitter.lua` and restart (installs in the background; `:e` reloads an open buffer), or `:TSInstall <lang>` |
 | Update parsers | `:TSUpdate`. Runs automatically after nvim-treesitter updates (`build`). Parser revisions are pinned by the nvim-treesitter commit |
-| Update plugins | `:Lazy update`, then review the `lazy-lock.json` diff before committing |
+| Update plugins | `:Lazy update`, then review the `lazy-lock.json` diff before committing. indent-blankline stays on v3.10.1 until `version` in `ui/indent.lua` is raised |
 | Restore pinned plugins | `:Lazy restore`, then `:TSUpdate` |
 | Remove unused plugins | `:Lazy clean` (updates `lazy-lock.json`) |
 | Health | `:checkhealth` (expected: 0 errors; render-markdown warns about optional html/latex/yaml parsers) |
@@ -100,4 +113,9 @@ Neovim ≥ 0.12, `git`, `curl`, `tar`, `tree-sitter` CLI ≥ 0.26.1 (package man
   - Python hanging indent of +8 (Vim default `g:python_indent`)
   - C/C++ `cinoptions` defaults
 - **lualine branch colour** `#FAB387` isn't from the Cherry Blossom palette.
+- **Indent guides:**
+  - they update with ibl's 200 ms debounce after cursor movement or edits
+  - opening the first file costs ~5–10 ms extra (plugin load + first refresh)
+  - the 512 KB limit is duplicated in `plugins/treesitter.lua` and `plugins/ui/indent.lua`
+  - a newer ibl release (v3.11.0, Nov 2026) exists but isn't adopted
 - **No LSP, completion, finder, file explorer, git signs or terminal management yet** (later phases).

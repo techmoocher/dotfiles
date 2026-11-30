@@ -28,6 +28,7 @@ local c = {
   purple    = "#CBA6F7",
 
   comment   = "#8E7A88",
+  mauve     = "#B96F99", -- muted pink (active indent scope)
 
   border    = "#3A2232",
   cursor    = "#FF8FC7",
@@ -142,6 +143,10 @@ hi("TelescopePromptNormal",{ fg = c.fg, bg = c.bg3 })
 hi("TelescopePromptBorder",{ fg = c.border, bg = c.bg3 })
 hi("TelescopeSelection",  { bg = c.visual })
 hi("TelescopeMatching",   { fg = c.sakura, bold = true })
+
+-- indent-blankline (ibl)
+hi("IblIndent", { fg = c.border })
+hi("IblScope",  { fg = c.mauve })
 
 -- NvimTree
 hi("NvimTreeNormal",      { fg = c.fg2, bg = c.bg })
