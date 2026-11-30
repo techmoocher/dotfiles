@@ -1,5 +1,5 @@
 [Default]
-save_dir=$HOME/.cache/swappy
-save_filename_format=%Y%m%d-%H%M%S.png
+save_dir=$HOME/Downloads/swappy
+save_filename_format=%Y%m%d-%H%M%S.jpg
 show_panel=true
 auto_save=false

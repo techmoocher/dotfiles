@@ -1,7 +1,7 @@
 [mgr]
 keymap = [
   ### GENERAL ###
-  #{ on = "<Esc>",           run = "quit",                         desc = "Quit the process" },
+  { on = "<Esc>",           run = "quit",                         desc = "Quit the process" },
   { on = "<C-u>",           run = "suspend",                      desc = "Suspend the process" },
   { on = "q",               run = "quit",                         desc = "Quit the process" },
   { on = "Q",               run = "quit --no-cwd-file",           desc = "Quit without outputting cwd-file" },
@@ -33,8 +33,8 @@ keymap = [
   { on = "K",               run = "arrow top",                    desc = "Go to top" },
 
   ### TAB ###
-  { on = ["t", "n"],        run = "tab-create",                   desc = "Create a new tab at $HOME" },
-  { on = ["t", "N"],        run = "tab_create --current",         desc = "Create a new tab at the current working directory" },
+  { on = ["t", "n"],        run = "tab_create",                   desc = "Create a new tab at $HOME" },
+  { on = ["t", "N"],        run = "tab_create --current",         desc = "Create a new tab at the current directory" },
   { on = ["t", "x"],        run = "tab_close",                    desc = "Close current tab" },
 
   { on = ["t", "1"],        run = "tab_switch 0",                 desc = "Switch to tab 1" },
@@ -71,7 +71,7 @@ keymap = [
   { on = "<C-x>",           run = "yank --cut",                   desc = "Yank selected file(s) (cut)" },
   { on = "<C-v>",           run = "paste",                        desc = "Paste yanked file(s)" },
   { on = ["p", "p"],        run = "paste",                        desc = "Paste yanked file(s)" },
-  { on = ["p", "P"],        run = "paste --force",                desc = "Paste yanked file(s) (overwrite if the destination exists)" },
+  { on = ["p", "P"],        run = "paste --force",                desc = "Paste yanked file(s) (overwrite if existed)" },
   # Trash - Delete
   { on = ["d", "d"],        run = "remove",                       desc = "Trash selected file(s)" },
   { on = ["d", "D"],        run = "remove --permanently",         desc = "Delete selected file(s) permanently" },
@@ -134,7 +134,7 @@ keymap = [
 
   ### SHELL ###
   { on = ";",               run = "shell --interactive",          desc = "Run a shell command" },
-  { on = ":",               run = 'shell kitty --orphan --directory "$YAZI_CWD"',  desc = "Run a terminal at currently working directory (orphan)" },
+  { on = ":",               run = "shell --orphan kitty --detach --directory '$YAZI_CWD'",  desc = "Run a terminal at currently working directory (orphan)" },
 ]
 
 [tasks]

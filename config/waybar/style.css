@@ -1,0 +1,153 @@
+* {
+    border:           none;
+    border-radius:    0;
+    font-family:      "Noto Sans", "Noto Color Emoji";
+    font-size:        16px;
+    min-height:       0;
+}
+
+window#waybar {
+    background:       transparent;
+    color:            #ffffff;
+}
+
+#window,
+#workspaces,
+#custom-weather,
+#tray,
+#clock,
+#cpu,
+#memory,
+#pulseaudio,
+#backlight,
+#battery,
+#network,
+#bluetooth,
+#custom-power,
+#custom-arch {
+    background:         rgba(25, 23, 36, 0.85);
+    padding:            6px 12px;
+    margin:             4px 5px;
+    border-radius:      999px;  /* full capsule; GTK clamps to half the height */
+    border:             1px solid rgba(255, 255, 255, 0.08);
+    transition:         background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+#custom-arch,
+#window {
+    font-size:          18px;
+    background-color:   #FFB6C1;
+    color:              #191724;
+    padding:            6px 14px;
+}
+
+#workspaces,
+#network,
+#bluetooth {
+    margin-right:       2px;
+}
+
+#clock {
+    margin-left:        8px;
+    margin-right:       8px;
+}
+
+#workspaces button {
+    color:              #817c9c;
+    padding:            0 6px;
+    font-size:          20px;
+}
+#workspaces button.active {
+    color:              #FFB6C1;
+}
+#workspaces button:hover {
+    box-shadow:         0 0 6px 2px rgba(255, 182, 193, 0.4);
+    border-radius:      20px;
+}
+#workspaces button.active:hover {
+    background:         #FFB6C1;
+    color:              #191724;
+}
+
+#network,
+#bluetooth {
+    padding:            6px 10px;
+}
+
+#clock {
+    font-weight:        bold;
+    color:              #FFB6C1;
+}
+
+#cpu,
+#memory,
+#pulseaudio,
+#backlight,
+#battery,
+#network {
+    padding-right:    10px;
+}
+
+#custom-power {
+    color:            #E95678;
+    font-size:        16px;
+    padding:          6px 16px;
+}
+
+/* ---- Hover: stay solid, lift with a lighter fill + pink outline ----
+   Custom modules (weather/power/arch): Waybar 0.16 puts the hover state on
+   the wrapper box, not on the #custom-* label, so target "box:hover > #id". */
+box:hover > #custom-weather,
+#tray:hover,
+#clock:hover,
+#cpu:hover,
+#memory:hover,
+#pulseaudio:hover,
+#backlight:hover,
+#battery:hover,
+#network:hover,
+#bluetooth:hover {
+    background:     rgb(50, 43, 66);
+    border-color:   rgba(255, 182, 193, 0.75);
+    box-shadow:     0 0 6px 1px rgba(255, 182, 193, 0.35);
+}
+
+/* Pink pills: brighten instead, dark outline */
+box:hover > #custom-arch,
+#window:hover {
+    background-color: #FFD3DB;
+    border-color:     rgba(25, 23, 36, 0.6);
+    box-shadow:       0 0 6px 1px rgba(255, 182, 193, 0.5);
+}
+
+/* Power: same lift, red accent */
+box:hover > #custom-power {
+    background:     rgb(50, 43, 66);
+    border-color:   rgba(233, 86, 120, 0.8);
+    box-shadow:     0 0 6px 1px rgba(233, 86, 120, 0.4);
+}
+
+tooltip {
+    background:     rgba(25, 23, 36, 0.9);
+    border-radius:  12px;
+    border:         1px solid rgba(255, 182, 193, 0.25);
+    padding:        6px 10px;
+    color:          #ffffff;
+    font-size:      14px;
+}
+
+tooltip label {
+    padding:        2px 6px;
+    font-weight:    500;
+}
+
+/* Tray icons: hovering an icon drops #tray:hover (Waybar treats moving onto
+   an icon as leaving the tray), so give each hovered icon its own chip. */
+#tray > * {
+    padding:        2px 4px;
+    border-radius:  999px;
+    transition:     background 0.2s ease;
+}
+#tray > *:hover {
+    background:     rgb(70, 58, 88);
+}

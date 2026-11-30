@@ -1,154 +1,109 @@
-"$schema" = 'https://starship.rs/config-schema.json'
+"$schema" = "https://starship.rs/config-schema.json"
 
 add_newline = true
 
-#[character]
-#success_symbol = '[❯](bold green)'
-
-### Prompt ###
-#format = """
-#╭─[✿](bold pink) [$username](bold pink)@[$hostname](bold pink) | [](bold red) [$git_branch]
-#│
-#╰─❯"""
-
-#[username]
-#show_always     = true
-#style_user      = "bg:#9A348E"
-#style_root      = "bg:#9A348E"
-#format          = '[$user ]($style)'
-#disabled        = false
+palette = "sakura"
 
 format = """
-[](#9A348E)\
-$os\
-$username\
-[](bg:#DA627D fg:#9A348E)\
-$directory\
-[](fg:#DA627D bg:#FCA17D)\
-$git_branch\
-$git_status\
-[](fg:#FCA17D bg:#86BBD8)\
-$c\
-$elixir\
-$elm\
-$golang\
-$gradle\
-$haskell\
-$java\
-$julia\
-$nodejs\
-$nim\
-$rust\
-$scala\
-[](fg:#86BBD8 bg:#06969A)\
-$docker_context\
-[](fg:#06969A bg:#33658A)\
-$time\
-[ ](fg:#33658A)\
+[╭─](bold pink) [\\[](bold pink)$os[\\]](bold pink) \
+$username [@](bold pink) $directory [|](bold pink) \
+($python [|](bold pink) )\
+($git_branch$git_status [|](bold pink) )\
+$time
+[╰─](bold pink)$character
 """
 
-[username]
-show_always = true
-style_user = "bg:#9A348E"
-style_root = "bg:#9A348E"
-format = '[$user ]($style)'
+#format = """
+#[╭─](frame) [\\[](frame)$os[\\]](frame) \
+#$username [@](yellow) $directory [|](frame) \
+#($git_branch$git_status [|](frame) )\
+#$time
+#[│](frame)
+#[╰─](frame)$character
+#"""
+
+[palettes.sakura]
+frame     = "#FFD1DC"
+white     = "#FFFFFF"
+pink      = "#FF8FAB"
+orange    = "#F4A261"
+blue      = "#74B9E8"
+green     = "#8BCF7B"
+red       = "#FF6B6B"
+yellow    = "#F2C94C"
+
+arch      = "#55B4E9"
+nixos     = "#7EBAE4"
+debian    = "#E06A8A"
+ubuntu    = "#F47A52"
+fedora    = "#66B7E8"
+linux     = "#F2C94C"
+macos     = "#D7DCE2"
+windows   = "#4DB5F5"
+unknown   = "#A8A8A8"
+
+[os]
 disabled = false
+format = "$symbol"
+
+[os.symbols]
+Arch    = "[](bold arch)"
+NixOS   = "[](bold nixos)"
+Debian  = "[](bold debian)"
+Ubuntu  = "[](bold ubuntu)"
+Fedora  = "[](bold fedora)"
+Linux   = "[](bold linux)"
+Macos   = "[](bold macos)"
+Windows = "[](bold windows)"
+Unknown = "[](bold unknown)"
+
+[username]
+show_always   = true
+style_user    = "bold white"
+style_root    = "bold red"
+format        = "[$user]($style)"
 
 [directory]
-style = "bg:#DA627D"
-format = "[ $path ]($style)"
-truncation_length = 3
-truncation_symbol = "…/"
+truncation_length   = 3
+truncate_to_repo    = false
+truncation_symbol   = ".../"
+#style               = "bold pink"
+style               = "bold yellow"
+format              = "[$path]($style)[$read_only]($read_only_style)"
+home_symbol         = "~"
+read_only           = " "
+read_only_style     = "red"
 
-# Here is how you can shorten some long paths by text replacement
-# similar to mapped_locations in Oh My Posh:
 [directory.substitutions]
-"Documents" = "󰈙 "
-"Downloads" = " "
-"Music" = " "
-"Pictures" = " "
-".config" = " "
-
-[c]
-symbol = " "
-style = "bg:#86BBD8"
-format = '[ $symbol ($version) ]($style)'
-
-[cpp]
-symbol = " "
-style = "bg:#86BBD8"
-format = '[ $symbol ($version) ]($style)'
-
-[docker_context]
-symbol = " "
-style = "bg:#06969A"
-format = '[ $symbol $context ]($style)'
-
-[elixir]
-symbol = " "
-style = "bg:#86BBD8"
-format = '[ $symbol ($version) ]($style)'
-
-[elm]
-symbol = " "
-style = "bg:#86BBD8"
-format = '[ $symbol ($version) ]($style)'
+"Documents" = " 󰈙 "
+"Downloads" = "  "
+".config"   = "  "
 
 [git_branch]
-symbol = ""
-style = "bg:#FCA17D"
-format = '[ $symbol $branch ]($style)'
+symbol  = " "
+style   = "bold orange"
+format  = "[$symbol$branch]($style)"
 
 [git_status]
-style = "bg:#FCA17D"
-format = '[$all_status$ahead_behind ]($style)'
-
-[golang]
-symbol = " "
-style = "bg:#86BBD8"
-format = '[ $symbol ($version) ]($style)'
-
-[gradle]
-style = "bg:#86BBD8"
-format = '[ $symbol ($version) ]($style)'
-
-[haskell]
-symbol = " "
-style = "bg:#86BBD8"
-format = '[ $symbol ($version) ]($style)'
-
-[java]
-symbol = " "
-style = "bg:#86BBD8"
-format = '[ $symbol ($version) ]($style)'
-
-[julia]
-symbol = " "
-style = "bg:#86BBD8"
-format = '[ $symbol ($version) ]($style)'
-
-[nodejs]
-symbol = ""
-style = "bg:#86BBD8"
-format = '[ $symbol ($version) ]($style)'
-
-[nim]
-symbol = "󰆥 "
-style = "bg:#86BBD8"
-format = '[ $symbol ($version) ]($style)'
-
-[rust]
-symbol = ""
-style = "bg:#86BBD8"
-format = '[ $symbol ($version) ]($style)'
-
-[scala]
-symbol = " "
-style = "bg:#86BBD8"
-format = '[ $symbol ($version) ]($style)'
+style   = "bold orange"
+format  = "[ $all_status$ahead_behind]($style)"
 
 [time]
-disabled = false
-time_format = "%R"
-style = "bg:#33658A"
-format = '[  $time ]($style)'
+disabled      = false
+time_format   = "%H:%M"
+style         = "bold blue"
+format        = "[$time]($style)"
+
+[character]
+success_symbol  = "[❯](bold green)"
+error_symbol    = "[❯](bold red)"
+vimcmd_symbol   = "[❯](bold green)"
+
+[python]
+symbol = " "
+style = "bold green"
+format = "[$symbol$virtualenv]($style)"
+
+detect_extensions = []
+detect_files = []
+detect_folders = []

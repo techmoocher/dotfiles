@@ -17,14 +17,14 @@ time_delta                      = 15000
 retention                       = "10m"
 
 use_old_network_legend          = true
-network_use_log                 = false
-network_use_binary_prefix       = true
-network_legend                  = "bottom-left"
+network.use_log                 = false
+network.use_binary_prefix       = true
+network.legend_position         = "bottom-left"
 
-enable_cache_memory             = false
+memory_cache_memory             = false
 process_memory_as_value         = true
 disable_advanced_kill           = false
-memory_legend                   = "bottom-left"
+memory.legend_position          = "bottom-left"
 
 #case_sensitive = false
 #whole_word = false

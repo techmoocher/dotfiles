@@ -71,7 +71,8 @@ desc              = { fg = "#DCC8FF" }
 separator_style   = { fg = "#AD1457" }
 
 [confirm]
-btn_labels        = [" [Y]es 🌸 ", " [N]o 🌑 "]
+#btn_labels        = [" [Y]es 󰴈 ", " [N]o  "]
+btn_labels        = [" [Y]es ", " [N]o "]
 border            = { fg = "#FFDCFF", bold = true }
 title             = { fg = "#FF5078", bold = true }
 content           = { fg = "#FFDCF5" }

@@ -43,17 +43,21 @@ edit_nvim = [
   { run = "nvim %s", block = true, for = "unix", desc = "Edit with NEOVIM" },
 ]
 
+edit_nano = [
+  { run = "nano %s", block = true, for = "unix", desc = "Edit with NANO" },
+]
+
 open_zathura = [
-  { run = "zathura %s", for = "unix", desc = "Open with Zathura" },
+  { run = "zathura %s", orphan = true, for = "unix", desc = "Open with Zathura" },
 ]
 
 open_browser = [
-  { run = "xdg-open %s", for = "unix", desc = "Open with Browser" },
+  { run = "xdg-open %s", orphan = true, for = "unix", desc = "Open with Browser" },
 ]
 
 [open]
 prepend_rules = [
-  { mime = "text/*",      use = [ "edit", "edit_nvim" ] },
+  { mime = "text/*",      use = [ "edit", "edit_nvim", "edit_nano" ] },
   { mime = "image/*",     use = [ "open_nomacs" ] },
   { mime = "video/*",     use = [ "play_mpv" ] },
 
