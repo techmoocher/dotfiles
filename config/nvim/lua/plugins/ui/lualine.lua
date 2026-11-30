@@ -1,5 +1,3 @@
--- Statusline. Per-window (globalstatus = false); colors come from the active
--- colorscheme via theme = "auto".
 return {
   "nvim-lualine/lualine.nvim",
   dependencies = { "nvim-tree/nvim-web-devicons" },

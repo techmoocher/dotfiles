@@ -28,7 +28,7 @@ local c = {
   purple    = "#CBA6F7",
 
   comment   = "#8E7A88",
-  mauve     = "#B96F99", -- muted pink (active indent scope)
+  mauve     = "#B96F99",
 
   border    = "#3A2232",
   cursor    = "#FF8FC7",
@@ -119,13 +119,13 @@ hi("GitSignsChange", { fg = c.blue })
 hi("GitSignsDelete", { fg = c.red })
 
 -- Treesitter (fallback)
-hi("@comment", { link = "Comment" })
-hi("@string",  { link = "String" })
-hi("@number",  { link = "Number" })
-hi("@boolean", { link = "Boolean" })
+hi("@comment",  { link = "Comment" })
+hi("@string",   { link = "String" })
+hi("@number",   { link = "Number" })
+hi("@boolean",  { link = "Boolean" })
 hi("@function", { link = "Function" })
-hi("@keyword", { link = "Keyword" })
-hi("@type",    { link = "Type" })
+hi("@keyword",  { link = "Keyword" })
+hi("@type",     { link = "Type" })
 hi("@variable", { fg = c.fg })
 hi("@property", { fg = c.fg2 })
 hi("@punctuation.delimiter", { fg = c.fg2 })
@@ -137,19 +137,19 @@ hi("LspReferenceRead",  { bg = c.bg3 })
 hi("LspReferenceWrite", { bg = c.bg3 })
 
 -- Telescope
-hi("TelescopeNormal",     { fg = c.fg2, bg = c.bg2 })
-hi("TelescopeBorder",     { fg = c.border, bg = c.bg2 })
-hi("TelescopePromptNormal",{ fg = c.fg, bg = c.bg3 })
-hi("TelescopePromptBorder",{ fg = c.border, bg = c.bg3 })
-hi("TelescopeSelection",  { bg = c.visual })
-hi("TelescopeMatching",   { fg = c.sakura, bold = true })
+hi("TelescopeNormal",       { fg = c.fg2, bg = c.bg2 })
+hi("TelescopeBorder",       { fg = c.border, bg = c.bg2 })
+hi("TelescopePromptNormal", { fg = c.fg, bg = c.bg3 })
+hi("TelescopePromptBorder", { fg = c.border, bg = c.bg3 })
+hi("TelescopeSelection",    { bg = c.visual })
+hi("TelescopeMatching",     { fg = c.sakura, bold = true })
 
 -- indent-blankline (ibl)
 hi("IblIndent", { fg = c.border })
 hi("IblScope",  { fg = c.mauve })
 
 -- NvimTree
-hi("NvimTreeNormal",      { fg = c.fg2, bg = c.bg })
-hi("NvimTreeFolderName",  { fg = c.blue })
-hi("NvimTreeOpenedFolderName", { fg = c.blue, bold = true })
-hi("NvimTreeRootFolder",  { fg = c.pink, bold = true })
+hi("NvimTreeNormal",            { fg = c.fg2, bg = c.bg })
+hi("NvimTreeFolderName",        { fg = c.blue })
+hi("NvimTreeOpenedFolderName",  { fg = c.blue, bold = true })
+hi("NvimTreeRootFolder",        { fg = c.pink, bold = true })
