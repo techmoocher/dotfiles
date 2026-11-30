@@ -42,9 +42,10 @@ The theme is applied before plugins so lualine's `theme = "auto"` reads its colo
 ## 3. Options (`lua/config/options.lua`)
 
 - **Appearance:** `termguicolors`, `number` + `relativenumber`, `cursorline`, `signcolumn = "yes:2"`, `scrolloff = 8`, `nowrap`, `list` with `trail=· nbsp=◇ tab=→  extends=▸ precedes=◂`
-- **Indentation:** 4 spaces (`expandtab`, `shiftwidth/tabstop/softtabstop = 4`), `smartindent`, `autoindent`. Neovim's runtime ftplugins may override per language: **Go uses tabs** (gofmt style). Put overrides in `after/ftplugin/<ft>.lua`.
-- **Editing:** `clipboard = "unnamedplus"` (wl-copy on Wayland), `undofile`, `swapfile`, `nobackup`, `nowritebackup`, `autoread`, `ignorecase` + `smartcase`, `splitright`, `splitbelow`, `splitkeep = "screen"`, `smoothscroll`, `inccommand = "split"`, `confirm`, `history = 100`
-- **Performance/timing:** `diffopt += linematch:60`, `timeoutlen = 500`, `updatetime = 200`, `lazyredraw`
+- **Indentation:** 4 spaces (`expandtab`, `shiftwidth/tabstop/softtabstop = 4`) and `autoindent`. Language indentation comes from Neovim's runtime indent scripts (`indentexpr`/`cindent`); `smartindent` isn't used. Neovim's runtime ftplugins may override per language: **Go uses tabs** (gofmt style). Put overrides in `after/ftplugin/<ft>.lua`.
+- **Editing:** `clipboard = "unnamedplus"` (wl-copy on Wayland), `undofile`, `swapfile`, `autoread`, `ignorecase` + `smartcase`, `splitright`, `splitbelow`, `splitkeep = "screen"`, `smoothscroll`, `inccommand = "split"`, `confirm`, `history = 1000`
+- **Saving:** `nobackup` (no permanent `file~`). `writebackup` stays on (default), so a failed write doesn't lose the file. `backupcopy = "yes"` saves in place, keeping the inode (file watchers, hard links, bind mounts)
+- **Performance/timing:** `diffopt += linematch:60`, `timeoutlen = 500`, `updatetime = 200`
 - **Leader:** `<Space>` (leader and localleader), set before lazy.nvim loads
 - **Providers:** python3, node, perl, ruby disabled (no remote plugins; skips a ~190 ms probe on Python files)
 
@@ -95,11 +96,7 @@ Neovim ≥ 0.12, `git`, `curl`, `tar`, `tree-sitter` CLI ≥ 0.26.1 (package man
 - **C++:** the first C++ file in a session costs ~0.5 s to compile the highlight queries (inherent to the large cpp grammar; cached for the rest of the session).
 - **Parsers are compiled locally;** the `.so` files are not versioned (only their source revisions are, via the nvim-treesitter commit).
 - **Fresh-machine bootstrap** clones lazy.nvim's `stable` tag rather than the locked commit, and in a fresh environment `:Lazy restore` leaves lazy.nvim there and drops its lockfile entry. The difference is CI-only commits today; don't commit such a lockfile change blindly.
-- **Pre-existing behaviour worth revisiting:**
-  - `smartindent` moves `#` lines to column 0 in filetypes without indent rules (e.g. `.conf`)
-  - `nowritebackup`
-  - `history = 100`
-  - `lazyredraw` (before adding UI plugins)
+- **Indent styles worth revisiting:**
   - Python hanging indent of +8 (Vim default `g:python_indent`)
   - C/C++ `cinoptions` defaults
 - **lualine branch colour** `#FAB387` isn't from the Cherry Blossom palette.

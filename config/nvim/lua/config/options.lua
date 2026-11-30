@@ -20,7 +20,6 @@ opt.shiftwidth = 4
 opt.tabstop = 4
 opt.softtabstop = 4
 
-opt.smartindent = true
 opt.autoindent = true
 opt.backspace = { "indent", "eol", "start" }
 
@@ -36,7 +35,7 @@ opt.listchars = {
 
 --- ### EDIT EXPERIENCE ### ---
 opt.clipboard = "unnamedplus"
-opt.history = 100
+opt.history = 1000
 opt.undofile = true
 
 opt.ignorecase = true
@@ -48,7 +47,10 @@ opt.splitbelow = true
 
 opt.swapfile = true
 opt.backup = false
-opt.writebackup = false
+-- 'writebackup' stays on (default): a temporary backup protects the file if a
+-- write fails. "yes" copies to the backup and overwrites in place, so the
+-- file keeps its inode (file watchers, hard links, bind mounts).
+opt.backupcopy = "yes"
 opt.autoread = true
 
 opt.smoothscroll = true
@@ -61,7 +63,6 @@ opt.diffopt:append("linematch:60")
 
 opt.timeoutlen = 500
 opt.updatetime = 200
-opt.lazyredraw = true
 
 --- ### LEADER KEYS ### ---
 g.mapleader = " "
