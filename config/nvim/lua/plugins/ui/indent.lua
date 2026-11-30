@@ -1,30 +1,24 @@
--- Indentation guides (indent-blankline.nvim v3, Lua module "ibl").
--- Colors: IblIndent / IblScope are defined in colors/cherryblossom.lua
--- (ibl only creates them when they are undefined). Toggle with :IBLToggle.
-
--- Files larger than this get no guides; keep in sync with plugins/treesitter.lua.
-local max_filesize = 512 * 1024 -- bytes
+-- Files larger than this get no guides
+local max_filesize = 512 * 1024
 
 return {
   "lukas-reineke/indent-blankline.nvim",
-  version = "v3.10.1",
   main = "ibl",
   event = { "BufReadPost", "BufNewFile" },
   opts = {
     indent = {
       char = "│",
-      tab_char = "│", -- also for Go's tab indentation (instead of lcs-tab "→")
+      tab_char = "│",
     },
     scope = {
       show_start = false,
       show_end = false,
     },
-    -- Merged with ibl's defaults (help, checkhealth, gitcommit, man, ... and
-    -- the terminal/nofile/quickfix/prompt buftypes, which covers the Lazy UI).
     exclude = {
-      filetypes = { "markdown" }, -- render-markdown.nvim draws its own layout
+      filetypes = { "markdown" }, -- let render-markdown.nvim handles
     },
   },
+
   config = function(_, opts)
     local hooks = require("ibl.hooks")
 
