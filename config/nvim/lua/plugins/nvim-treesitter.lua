@@ -1,4 +1,3 @@
-
 local parsers = { "bash", "c", "comment", "cpp", "go", "java", "python", "rust" }
 
 -- Files larger than this keep regex syntax only.
