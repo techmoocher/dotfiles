@@ -1,6 +1,6 @@
 # Neovim Config — Summary
 
-> Snapshot: 2026-11-30 (Phase 1.2: gitsigns) · Neovim **v0.12.6** · lazy.nvim · 7 plugins
+> Snapshot: 2026-11-30 (Phase 1.3: autopairs) · Neovim **v0.12.6** · lazy.nvim · 8 plugins
 > Live config: `~/.config/nvim` · Repo snapshot: `~/workspace/dotfiles/config/nvim`
 
 ## 1. Layout
@@ -19,9 +19,10 @@ nvim/
     │   ├── autocmds.lua        # Python indent workaround
     │   └── lazy.lua            # lazy.nvim bootstrap + setup
     └── plugins/
-        ├── treesitter.lua      # parser list + highlight autocmd
-        ├── markdown.lua        # render-markdown.nvim
-        ├── git.lua             # gitsigns.nvim: hunk signs, previews, staging
+        ├── nvim-treesitter.lua # parser list + highlight autocmd
+        ├── render-markdown.lua # in-buffer markdown rendering
+        ├── gitsigns.lua        # Git hunk signs, previews, staging
+        ├── nvim-autopairs.lua  # bracket/quote pairing
         └── ui/
             ├── indent-blankline.lua  # indentation guides
             └── lualine.lua     # statusline
@@ -42,6 +43,9 @@ The theme is applied before plugins so lualine's `theme = "auto"` reads its colo
 | `nvim-tree/nvim-web-devicons` | `0dc0cfb0` | Icons for lualine and render-markdown |
 | `lukas-reineke/indent-blankline.nvim` | `fbc6d882` (v3.11.0, `master`) | Indentation guides + Treesitter scope; loads on `BufReadPost`/`BufNewFile` |
 | `lewis6991/gitsigns.nvim` | `8ea60d7e` (`main`, 2026-11-27; after v2.1.0) | Git hunk signs, previews, (un)staging, `ih` text object; loads on `BufReadPre`/`BufNewFile` |
+| `windwp/nvim-autopairs` | `3172f40c` (`master`, 2026-10-10; after 0.10.0) | Bracket/quote pairing; loads on `InsertEnter` |
+
+Plugin files are named after the plugin's repository (`lua/plugins/<repo-name>.lua`); UI-only plugins live in `lua/plugins/ui/`.
 
 **Version policy:** plugin specs track the latest upstream revision of their default branch. No `version`, `tag` or `commit` constraints unless one is required for compatibility or stability; such an exception must be commented in the spec and listed here. Reproducibility comes from `lazy-lock.json`, which lazy.nvim updates. Update one plugin at a time (`:Lazy update <name>`) when working on it, and review the lockfile diff. (nvim-treesitter's `branch = "main"` selects its maintained rewrite branch; it isn't a version pin.)
 
@@ -56,7 +60,7 @@ The theme is applied before plugins so lualine's `theme = "auto"` reads its colo
 - **Toggle:** `:IBLToggle` / `:IBLToggleScope` (native commands; no keymaps). Commands exist once a file has been opened.
 - **Colours** come from the colorscheme (`IblIndent`, `IblScope`).
 
-## 2b. Git (`lua/plugins/git.lua`, gitsigns.nvim)
+## 2b. Git (`lua/plugins/gitsigns.lua`, gitsigns.nvim)
 
 Lightweight hunk-level Git in the gutter; not a full Git client. Diffs are against the **index**.
 
@@ -93,7 +97,7 @@ Lightweight hunk-level Git in the gutter; not a full Git client. Diffs are again
 - Others: `:Gitsigns blame_line`, `:Gitsigns blame`, `:Gitsigns toggle_current_line_blame`, `:Gitsigns setqflist`, `:Gitsigns diffthis <rev>`, `:Gitsigns stage_buffer`. See `:h gitsigns`.
 
 **Optional line blame (disabled).** To enable, uncomment three things:
-1. the `current_line_blame*` block in `lua/plugins/git.lua`;
+1. the `current_line_blame*` block in `lua/plugins/gitsigns.lua`;
 2. the `<leader>hb` (full blame popup) and `<leader>hB` (toggle) mappings in `on_attach`;
 3. `GitSignsCurrentLineBlame` in `colors/cherryblossom.lua`.
 
@@ -108,6 +112,42 @@ Then restart. Format: `<author>, <YYYY-MM-DD>, <sha>`, right-aligned, after 500 
 - **Updates:** signs update ~100 ms after an edit (the `update_debounce`), and `nav_hunk` takes <1 ms. A 640 KB tracked file needs ~140 ms per edit update, so the 512 KB policy isn't applied: gitsigns keeps its own 40,000-line limit.
 - **Untracked files:** 5000 of them in a repo don't slow attaching.
 - **Outside a repo:** 4 short `git` calls when opening the file, none afterwards.
+
+## 2c. Bracket and quote pairing (`lua/plugins/nvim-autopairs.lua`)
+
+Loads on the first `InsertEnter`. The plugin is set up before the first typed character, so that character already pairs. Upstream defaults are kept; only two options are set:
+- `enabled`: pair only when `buftype == ""` (normal file buffers);
+- `disable_in_visualblock = true`.
+
+**Behaviour**
+- **Pairs:** `()` `[]` `{}` `""` `''` ` `` `. No `<>`.
+- **Closers:** typing an existing closer moves over it.
+- **Backspace:**
+  - in an empty pair it deletes both characters;
+  - inside a non-empty pair it deletes one character;
+  - elsewhere it behaves normally.
+- **Enter:** between `{}`/`()`/`[]` it expands to three lines, indented by the language's own indent rules (Go gets a real tab).
+- **When it doesn't pair:**
+  - an opener typed before a word character (`(foo`);
+  - when the line already has an unmatched closer (`call(|)` doesn't add another `)`);
+  - after a backslash;
+  - apostrophes after a letter (`don't`, `it's`, Rust lifetimes `'a`).
+- **Language rules (built in):**
+  - Python `"""` → `""""""` (Enter between them expands);
+  - Markdown ```` ``` ```` → ```` `````` ```` (code fence; Enter expands);
+  - Lua `[[` → `[[]]`;
+  - C++ `<>` in templates and `#include <...>` aren't paired.
+- **Off:** while recording or running macros, in Replace mode and in visual-block insert. `<C-v>` inserts a literal. Pasted text isn't touched.
+- **Undo:** an auto-pair adds an undo break (upstream `break_undo`), so `u` after `i(abc<Esc>` first restores `()`, and a second `u` clears it. Dot-repeat reproduces the pair.
+- **Treesitter:** not used (`check_ts = false`), so pairing also works in files with no parser and in files over 512 KB.
+
+**Excluded buffers**
+- **Not paired:** prompt, nofile, terminal, help and quickfix buffers, the Lazy UI (nomodifiable or `buftype ~= ""`), the command line (no cmdline mappings), and upstream's filetype list (`TelescopePrompt`, `spectre_panel`, `snacks_picker_input`).
+- **Global `<CR>`:** the `<CR>` insert mapping is global, but in excluded buffers autopairs has no rules, so `<CR>` stays a plain Enter (verified: prompt buffers still submit) and `<BS>` stays plain.
+
+**Toggle** (no keymaps): `:lua require("nvim-autopairs").toggle()`, `.disable()`, `.enable()`. These work at any time: before the first insert, lazy.nvim loads the plugin on `require`. State is global (all buffers).
+
+**Future completion phase:** the global `<CR>` mapping (`completion_confirm`) is designed to work with a completion menu: with the popup menu visible it inserts a plain `<CR>`. When adding a completion plugin, decide whether its confirm key stays `<CR>` and wire its "insert `(` after function confirm" via `nvim-autopairs.completion.<plugin>` instead of adding another pairing plugin.
 
 ## 3. Options (`lua/config/options.lua`)
 
@@ -127,13 +167,14 @@ Then restart. Format: `<author>, <YYYY-MM-DD>, <sha>`, right-aligned, after 500 
 | i | `<C-Down>` / `<C-Up>` | Same, without leaving insert (`<C-o>}` / `<C-o>{`) |
 
 Git hunk keymaps (`]h`, `[h`, `<leader>h*`, `ih`) are buffer-local and defined by gitsigns; see §2b. `<leader>h` is reserved for Git hunk operations.
+nvim-autopairs adds insert-mode mappings for the pair characters and `<BS>` (buffer-local) and `<CR>` (global); see §2c. `<C-h>`/`<C-w>` are not remapped.
 
 ## 5. Autocommands
 
 | Group | Event | Purpose |
 |---|---|---|
 | `UserConfig` (`config/autocmds.lua`) | `FileType python` | Re-enables regex syntax (scheduled) because `python#GetIndent` reads syntax IDs and `vim.treesitter.start()` turns syntax off |
-| `UserTreesitter` (`plugins/treesitter.lua`) | `FileType` | Starts Treesitter highlighting in normal buffers (`buftype == ""`) whose file is ≤ 512 KB; silently skips filetypes without a parser |
+| `UserTreesitter` (`plugins/nvim-treesitter.lua`) | `FileType` | Starts Treesitter highlighting in normal buffers (`buftype == ""`) whose file is ≤ 512 KB; silently skips filetypes without a parser |
 
 ## 6. Colorscheme
 
@@ -155,7 +196,7 @@ Neovim ≥ 0.12, `git`, `curl`, `tar`, `tree-sitter` CLI ≥ 0.26.1 (package man
 
 | Task | How |
 |---|---|
-| Add a parser | Add it to `parsers` in `lua/plugins/treesitter.lua` and restart (installs in the background; `:e` reloads an open buffer), or `:TSInstall <lang>` |
+| Add a parser | Add it to `parsers` in `lua/plugins/nvim-treesitter.lua` and restart (installs in the background; `:e` reloads an open buffer), or `:TSInstall <lang>` |
 | Update parsers | `:TSUpdate`. Runs automatically after nvim-treesitter updates (`build`). Parser revisions are pinned by the nvim-treesitter commit |
 | Update plugins | `:Lazy update <name>` for one plugin (or `:Lazy update` for all), then review the `lazy-lock.json` diff before committing |
 | Restore locked revisions | `:Lazy restore`, then `:TSUpdate` |
@@ -175,10 +216,13 @@ Neovim ≥ 0.12, `git`, `curl`, `tar`, `tree-sitter` CLI ≥ 0.26.1 (package man
 - **Indent guides:**
   - they update with ibl's 200 ms debounce after cursor movement or edits
   - opening the first file costs ~5–10 ms extra (plugin load + first refresh)
-  - the 512 KB limit is duplicated in `plugins/treesitter.lua` and `plugins/ui/indent-blankline.lua`
+  - the 512 KB limit is duplicated in `plugins/nvim-treesitter.lua` and `plugins/ui/indent-blankline.lua`
 - **Git (gitsigns):**
   - lualine's `diff` counter runs its own `git diff` and refreshes on save or buffer enter, while gitsigns signs update as you type. Both compare against the index, so the counts agree after a save.
   - `]h`/`[h` skip staged hunks (the upstream default target is unstaged).
   - ignored files are attached but get no signs.
 - **`diffopt`** contains both `linematch:40` (Neovim default) and `linematch:60` (appended in `options.lua`). This is harmless but redundant.
+- **Autopairs:**
+  - buffers that become `prompt`/`nofile` only *after* being entered, and never get a filetype (e.g. `:enew | setlocal buftype=nofile`), keep pairing. `enabled` is checked on `BufEnter`/`FileType`. Enter still behaves correctly there. A 5-line `OptionSet buftype` autocmd calling `require("nvim-autopairs").force_attach()` would close this gap if it ever matters.
+  - in Python, Enter inside `{}`/`[]`/`()` places the closer per `python#GetIndent` (+8, aligned with the items); that's the Python indent style noted above, not autopairs.
 - **No LSP, completion, finder, file explorer or terminal management yet** (later phases).

@@ -1,3 +1,6 @@
+-- render-markdown
+-- In-buffer Markdown rendering.
+
 return {
     'MeanderingProgrammer/render-markdown.nvim',
     -- Icons come from nvim-web-devicons (already used by lualine).

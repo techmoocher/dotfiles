@@ -1,6 +1,13 @@
--- Cherry Blossom: custom dark pink/sakura colorscheme.
--- Loaded natively via `:colorscheme cherryblossom` (see init.lua).
--- This file owns all theme highlights; don't redefine these groups elsewhere.
+-- Cherry Blossom
+--
+-- bg      #120A10   bg3     #241422
+-- border  #3A2232   comment #8E7A88
+-- muted   #B9A2AE   fg      #F2E9EE
+-- mauve   #B96F99   pink    #FF8FC7
+-- red     #FF5C7A   pink2   #FFB3D9
+-- orange  #FFB86C   yellow  #FFD88A
+-- blue    #89B4FA   purple  #CBA6F7
+-- cyan    #7DE5D4   green   #A6E3A1
 
 vim.cmd("highlight clear")
 if vim.fn.exists("syntax_on") == 1 then vim.cmd("syntax reset") end

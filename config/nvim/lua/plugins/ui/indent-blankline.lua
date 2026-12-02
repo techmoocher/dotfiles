@@ -1,3 +1,6 @@
+-- indent-blankline
+-- Indentation guides with Treesitter scope.
+
 -- Files larger than this get no guides
 local max_filesize = 512 * 1024
 
