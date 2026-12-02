@@ -6,6 +6,7 @@ local opt = vim.opt
 opt.termguicolors = true
 opt.wrap = false
 opt.signcolumn = "yes:2"
+opt.showtabline = 0
 opt.scrolloff = 8
 opt.number = true
 opt.relativenumber = true

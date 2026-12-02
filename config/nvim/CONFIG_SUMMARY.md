@@ -1,6 +1,6 @@
 # Neovim Config — Summary
 
-> Snapshot: 2026-11-30 (Phase 1.3: autopairs) · Neovim **v0.12.6** · lazy.nvim · 8 plugins
+> Snapshot: 2026-12-02 (Phase 2.1: file explorer) · Neovim **v0.12.6** · lazy.nvim · 9 plugins
 > Live config: `~/.config/nvim` · Repo snapshot: `~/workspace/dotfiles/config/nvim`
 
 ## 1. Layout
@@ -25,7 +25,8 @@ nvim/
         ├── nvim-autopairs.lua  # bracket/quote pairing
         └── ui/
             ├── indent-blankline.lua  # indentation guides
-            └── lualine.lua     # statusline
+            ├── lualine.lua     # statusline
+            └── nvim-tree.lua   # file explorer sidebar
 ```
 
 **Load order** (`init.lua`): `config.options` → `config.keymaps` → `config.autocmds` →
@@ -44,6 +45,7 @@ The theme is applied before plugins so lualine's `theme = "auto"` reads its colo
 | `lukas-reineke/indent-blankline.nvim` | `fbc6d882` (v3.11.0, `master`) | Indentation guides + Treesitter scope; loads on `BufReadPost`/`BufNewFile` |
 | `lewis6991/gitsigns.nvim` | `8ea60d7e` (`main`, 2026-11-27; after v2.1.0) | Git hunk signs, previews, (un)staging, `ih` text object; loads on `BufReadPre`/`BufNewFile` |
 | `windwp/nvim-autopairs` | `3172f40c` (`master`, 2026-10-10; after 0.10.0) | Bracket/quote pairing; loads on `InsertEnter` |
+| `nvim-tree/nvim-tree.lua` | `5e2baa1e` (`master`, 2026-12-01; after v1.20.0) | File explorer sidebar; loads on `<leader>e`/`<leader>E` or its commands |
 
 Plugin files are named after the plugin's repository (`lua/plugins/<repo-name>.lua`); UI-only plugins live in `lua/plugins/ui/`.
 
@@ -149,9 +151,69 @@ Loads on the first `InsertEnter`. The plugin is set up before the first typed ch
 
 **Future completion phase:** the global `<CR>` mapping (`completion_confirm`) is designed to work with a completion menu: with the popup menu visible it inserts a plain `<CR>`. When adding a completion plugin, decide whether its confirm key stays `<CR>` and wire its "insert `(` after function confirm" via `nvim-autopairs.completion.<plugin>` instead of adding another pairing plugin.
 
+## 2d. File explorer (`lua/plugins/ui/nvim-tree.lua`)
+
+A persistent left sidebar, 30 columns wide (upstream default; resizable with the usual `<C-w>` commands). The width resets to 30 when reopened, but expanded folders are kept. Closed at startup; no dashboard.
+
+**Keymaps**
+
+| Key | Action |
+|---|---|
+| `<leader>e` | Toggle the explorer (`:NvimTreeToggle`) |
+| `<leader>E` | Reveal the current file (`:NvimTreeFindFile`) |
+
+Commands that also load it: `:NvimTreeToggle`, `:NvimTreeFindFile`, `:NvimTreeFocus`.
+
+**Inside the tree** (upstream defaults; `g?` shows all)
+
+| Key | Action |
+|---|---|
+| `<CR>` / `o` | Open the file, or expand/collapse a folder |
+| `<C-v>` / `<C-x>` / `<C-t>` | Open in a vertical split / horizontal split / new tab |
+| `a` | Create (end with `/` for a folder) |
+| `r` | Rename |
+| `d` | Delete (asks `y/N`) |
+| `D` | Move to trash (asks; needs a trash command) |
+| `x` / `c` / `p` | Cut / copy / paste |
+| `y` / `Y` / `gy` | Copy name / relative path / absolute path |
+| `R` | Refresh |
+| `H` | Toggle dotfiles |
+| `I` | Toggle git-ignored files |
+| `U` | Toggle custom filter (shows `.git`) |
+| `f` / `F` | Live filter / clear it |
+| `-` / `<C-]>` | Root up a level / set root to folder |
+| `q` | Close the tree |
+
+**Visibility.** Dotfiles such as `.gitignore` and `.env` are shown. Git-ignored files and the `.git` folder are hidden (`filters.custom = { "^\\.git$" }`). `H`/`I`/`U` toggle these for the session.
+
+**Root and working directory.** The tree root is Neovim's working directory at the time the tree opens, not the Git root. Started from `proj/src`, the root is `src`.
+- **Files outside the root** (e.g. `:e ../other/x.py`) don't change the root (`update_focused_file.update_root` off), and `<leader>E` doesn't follow them.
+- **Inside the root,** the tree follows the active file (`update_focused_file`).
+- **Changing the root** explicitly: `-`, `<C-]>`, or `:NvimTreeOpen <dir>`. `:cd` doesn't move an open tree (`sync_root_with_cwd` off).
+
+**netrw is kept.** `hijack_netrw = false` and `hijack_directories` are disabled because the tree is lazy-loaded. `nvim .` and directory buffers still open netrw, and `<leader>e` then opens the tree beside it.
+
+**Opening files.**
+- **Target window:** files open in an editor window, never in the tree.
+- **Window picker:** with several editor windows, upstream's picker labels them A/B/… in the statuslines. Help, quickfix, terminal and `nofile` windows are excluded.
+- **Existing windows:** a buffer that's already visible is focused, not reopened.
+- **Unsaved buffers:** these are kept (the buffer is hidden, not discarded).
+- **Last window:** if the tree becomes the last window it stays open full-width, and `:q` then quits.
+
+**Git.** File and folder icons show status: `✗` modified, `★` untracked, `✓` staged, `◌` ignored. They update through filesystem watchers when Git changes outside Neovim. This is separate from the gitsigns signs in editor buffers.
+
+**Integration.**
+- **Not active in the tree buffer:** indent guides, autopairs (the live-filter prompt is `nofile`) and Treesitter highlighting.
+- **Statusline:** lualine shows only the directory in the tree window (`extensions = { "nvim-tree" }`).
+
+**Performance** (2026-12-02):
+- **Startup:** unchanged (not loaded at startup; A/B medians 22.9 → 23.5 ms empty, 84.0 → 83.7 ms Python file).
+- **First open:** ~40–60 ms, including a 9–18 ms plugin load.
+- **Reopen:** ~20–35 ms.
+
 ## 3. Options (`lua/config/options.lua`)
 
-- **Appearance:** `termguicolors`, `number` + `relativenumber`, `cursorline`, `signcolumn = "yes:2"`, `scrolloff = 8`, `nowrap`, `list` with `trail=· nbsp=◇ tab=→  extends=▸ precedes=◂`
+- **Appearance:** `termguicolors`, `number` + `relativenumber`, `cursorline`, `signcolumn = "yes:2"`, `showtabline = 0` (no tab bar; tabpages still work via `:tabnew`, `gt`, `gT`), `scrolloff = 8`, `nowrap`, `list` with `trail=· nbsp=◇ tab=→  extends=▸ precedes=◂`
 - **Indentation:** 4 spaces (`expandtab`, `shiftwidth/tabstop/softtabstop = 4`) and `autoindent`. Language indentation comes from Neovim's runtime indent scripts (`indentexpr`/`cindent`); `smartindent` isn't used. Neovim's runtime ftplugins may override per language: **Go uses tabs** (gofmt style). Put overrides in `after/ftplugin/<ft>.lua`.
 - **Editing:** `clipboard = "unnamedplus"` (wl-copy on Wayland), `undofile`, `swapfile`, `autoread`, `ignorecase` + `smartcase`, `splitright`, `splitbelow`, `splitkeep = "screen"`, `smoothscroll`, `inccommand = "split"`, `confirm`, `history = 1000`
 - **Saving:** `nobackup` (no permanent `file~`). `writebackup` stays on (default), so a failed write doesn't lose the file. `backupcopy = "yes"` saves in place, keeping the inode (file watchers, hard links, bind mounts)
@@ -168,6 +230,7 @@ Loads on the first `InsertEnter`. The plugin is set up before the first typed ch
 
 Git hunk keymaps (`]h`, `[h`, `<leader>h*`, `ih`) are buffer-local and defined by gitsigns; see §2b. `<leader>h` is reserved for Git hunk operations.
 nvim-autopairs adds insert-mode mappings for the pair characters and `<BS>` (buffer-local) and `<CR>` (global); see §2c. `<C-h>`/`<C-w>` are not remapped.
+`<leader>e` / `<leader>E` toggle the explorer / reveal the current file (nvim-tree); see §2d.
 
 ## 5. Autocommands
 
@@ -178,7 +241,7 @@ nvim-autopairs adds insert-mode mappings for the pair characters and `<BS>` (buf
 
 ## 6. Colorscheme
 
-`colors/cherryblossom.lua` is a native colorscheme (`:colorscheme cherryblossom`, sets `g:colors_name`, fires `ColorScheme`). Palette: background `#120A10`, accent `#FF8FC7`. It is the single owner of theme highlights: core UI, syntax, Treesitter fallbacks, diagnostics, diff, LSP references, indent guides (`IblIndent` = `border #3A2232`, `IblScope` = `mauve #B96F99`), gitsigns (`GitSignsAdd`/`Change`/`Delete`; `GitSigns*Inline` for word-level changes in hunk previews, replacing upstream's reverse-video fallback; an optional, commented-out `GitSignsCurrentLineBlame`), and pre-styled Telescope/NvimTree groups. Lazy's window uses `NormalFloat`/`FloatBorder` from the theme. Don't redefine these groups elsewhere.
+`colors/cherryblossom.lua` is a native colorscheme (`:colorscheme cherryblossom`, sets `g:colors_name`, fires `ColorScheme`). Palette: background `#120A10`, accent `#FF8FC7`. It is the single owner of theme highlights: core UI, syntax, Treesitter fallbacks, diagnostics, diff, LSP references, indent guides (`IblIndent` = `border #3A2232`, `IblScope` = `mauve #B96F99`), gitsigns (`GitSignsAdd`/`Change`/`Delete`; `GitSigns*Inline` for word-level changes in hunk previews, replacing upstream's reverse-video fallback; an optional, commented-out `GitSignsCurrentLineBlame`), nvim-tree (a `bg2` sidebar with hidden `~`, `visual` cursor row, blue folders/icons, `border` indent markers, Git icons linked to the gitsigns colours, pink window-picker labels), and pre-styled Telescope groups. Lazy's window uses `NormalFloat`/`FloatBorder` from the theme. Don't redefine these groups elsewhere.
 
 ## 7. Treesitter
 
@@ -225,4 +288,10 @@ Neovim ≥ 0.12, `git`, `curl`, `tar`, `tree-sitter` CLI ≥ 0.26.1 (package man
 - **Autopairs:**
   - buffers that become `prompt`/`nofile` only *after* being entered, and never get a filetype (e.g. `:enew | setlocal buftype=nofile`), keep pairing. `enabled` is checked on `BufEnter`/`FileType`. Enter still behaves correctly there. A 5-line `OptionSet buftype` autocmd calling `require("nvim-autopairs").force_attach()` would close this gap if it ever matters.
   - in Python, Enter inside `{}`/`[]`/`()` places the closer per `python#GetIndent` (+8, aligned with the items); that's the Python indent style noted above, not autopairs.
-- **No LSP, completion, finder, file explorer or terminal management yet** (later phases).
+- **nvim-tree:**
+  - the width resets to 30 when the tree is reopened;
+  - the root label is the full path (long paths are cut off in the 30-column window);
+  - `:NvimTreeToggle` and the other commands only exist after the first key press or command that loads the plugin;
+  - there's no automatic exit when the tree is the last window;
+  - nvim-tree has no `:checkhealth` module.
+- **No LSP, completion, finder or terminal management yet** (later phases).

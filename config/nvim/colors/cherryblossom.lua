@@ -132,7 +132,7 @@ hi("GitSignsAddInline",    { bg = "#24402B" })
 hi("GitSignsDeleteInline", { bg = "#4A1C2A" })
 hi("GitSignsChangeInline", { link = "DiffText" })
 
--- Optional inline Git blame (enable together with lua/plugins/git.lua).
+-- Optional inline Git blame (enable together with lua/plugins/gitsigns.lua).
 -- hi("GitSignsCurrentLineBlame", {
 --   fg = c.comment,
 --   italic = true,
@@ -169,7 +169,18 @@ hi("IblIndent", { fg = c.border })
 hi("IblScope",  { fg = c.mauve })
 
 -- NvimTree
-hi("NvimTreeNormal",            { fg = c.fg2, bg = c.bg })
+hi("NvimTreeNormal",            { fg = c.fg2, bg = c.bg2 })
+hi("NvimTreeEndOfBuffer",       { fg = c.bg2 })
+hi("NvimTreeCursorLine",        { bg = c.visual })
 hi("NvimTreeFolderName",        { fg = c.blue })
 hi("NvimTreeOpenedFolderName",  { fg = c.blue, bold = true })
+hi("NvimTreeFolderIcon",        { fg = c.blue })
+hi("NvimTreeIndentMarker",      { fg = c.border })
 hi("NvimTreeRootFolder",        { fg = c.pink, bold = true })
+hi("NvimTreeGitNewIcon",        { link = "GitSignsAdd" })
+hi("NvimTreeGitStagedIcon",     { link = "GitSignsAdd" })
+hi("NvimTreeGitDirtyIcon",      { link = "GitSignsChange" })
+hi("NvimTreeGitRenamedIcon",    { link = "GitSignsChange" })
+hi("NvimTreeGitDeletedIcon",    { link = "GitSignsDelete" })
+hi("NvimTreeGitMergeIcon",      { fg = c.orange })
+hi("NvimTreeWindowPicker",      { fg = c.bg, bg = c.pink, bold = true })
