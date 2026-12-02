@@ -80,8 +80,8 @@ hi("StatusLine",   { fg = c.fg2, bg = c.bg2 })
 hi("StatusLineNC", { fg = c.muted, bg = c.bg2 })
 
 hi("TabLine",      { fg = c.muted, bg = c.bg2 })
-hi("TabLineSel",   { fg = c.bg, bg = c.sakura, bold = true })
-hi("TabLineFill",  { bg = c.bg })
+hi("TabLineSel",   { fg = c.bg, bg = c.pink, bold = true })
+hi("TabLineFill",  { fg = c.comment, bg = c.bg })
 
 -- Text
 hi("Comment",      { fg = c.comment, italic = true })
@@ -184,3 +184,8 @@ hi("NvimTreeGitRenamedIcon",    { link = "GitSignsChange" })
 hi("NvimTreeGitDeletedIcon",    { link = "GitSignsDelete" })
 hi("NvimTreeGitMergeIcon",      { fg = c.orange })
 hi("NvimTreeWindowPicker",      { fg = c.bg, bg = c.pink, bold = true })
+
+-- fzf-lua
+hi("FzfLuaNormal",     { link = "NormalFloat" })
+hi("FzfLuaBorder",     { link = "FloatBorder" })
+hi("FzfLuaCursorLine", { bg = c.visual })

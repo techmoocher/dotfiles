@@ -1,6 +1,6 @@
 # Neovim Config — Summary
 
-> Snapshot: 2026-12-02 (Phase 2.1: file explorer) · Neovim **v0.12.6** · lazy.nvim · 9 plugins
+> Snapshot: 2026-12-02 (Phase 2.2: workspace navigation) · Neovim **v0.12.6** · lazy.nvim · 10 plugins
 > Live config: `~/.config/nvim` · Repo snapshot: `~/workspace/dotfiles/config/nvim`
 
 ## 1. Layout
@@ -15,8 +15,10 @@ nvim/
 └── lua/
     ├── config/
     │   ├── options.lua         # editor options, leader, providers
-    │   ├── keymaps.lua         # 4 keymaps
-    │   ├── autocmds.lua        # Python indent workaround
+    │   ├── keymaps.lua         # paragraph moves, file-tab keys
+    │   ├── autocmds.lua        # Python indent workaround, buffers setup
+    │   ├── buffers.lua         # file-tab order, navigation, safe close, 5-file LRU
+    │   ├── tabline.lua         # native file-tab bar rendering
     │   └── lazy.lua            # lazy.nvim bootstrap + setup
     └── plugins/
         ├── nvim-treesitter.lua # parser list + highlight autocmd
@@ -26,7 +28,8 @@ nvim/
         └── ui/
             ├── indent-blankline.lua  # indentation guides
             ├── lualine.lua     # statusline
-            └── nvim-tree.lua   # file explorer sidebar
+            ├── nvim-tree.lua   # file explorer sidebar
+            └── fzf-lua.lua     # fuzzy finder
 ```
 
 **Load order** (`init.lua`): `config.options` → `config.keymaps` → `config.autocmds` →
@@ -46,6 +49,7 @@ The theme is applied before plugins so lualine's `theme = "auto"` reads its colo
 | `lewis6991/gitsigns.nvim` | `8ea60d7e` (`main`, 2026-11-27; after v2.1.0) | Git hunk signs, previews, (un)staging, `ih` text object; loads on `BufReadPre`/`BufNewFile` |
 | `windwp/nvim-autopairs` | `3172f40c` (`master`, 2026-10-10; after 0.10.0) | Bracket/quote pairing; loads on `InsertEnter` |
 | `nvim-tree/nvim-tree.lua` | `5e2baa1e` (`master`, 2026-12-01; after v1.20.0) | File explorer sidebar; loads on `<leader>e`/`<leader>E` or its commands |
+| `ibhagwan/fzf-lua` | `a3b5e6be` (`main`, 2026-11-24; no recent release tag) | Fuzzy finder; loads on `<leader>f*` or `:FzfLua` |
 
 Plugin files are named after the plugin's repository (`lua/plugins/<repo-name>.lua`); UI-only plugins live in `lua/plugins/ui/`.
 
@@ -211,9 +215,85 @@ Commands that also load it: `:NvimTreeToggle`, `:NvimTreeFindFile`, `:NvimTreeFo
 - **First open:** ~40–60 ms, including a 9–18 ms plugin load.
 - **Reopen:** ~20–35 ms.
 
+## 2e. File tabs (`lua/config/tabline.lua`)
+
+A native `'tabline'` (`showtabline = 2`) listing **file buffers**, not tabpages. No plugin: lualine's `buffers` component can't keep the active tab while NvimTree has focus, shows terminals, hides overflow behind `...`, and has no per-name truncation or disambiguation.
+
+- **Shown:** listed buffers with `buftype == ""`, in creation order (stable; switching doesn't reorder). An empty, unnamed, unmodified buffer is a placeholder and gets no tab; an unnamed *modified* buffer always does (`[No Name] ●`).
+- **Never shown:** NvimTree, terminals, quickfix, help, fzf, prompt and other special buffers.
+- **Label format:** ` N name ● `, the number then the basename.
+  - **Duplicate basenames** get parent folders until they're unique (`a/init.lua`, `b/init.lua`).
+  - **Long names** are cut to 18 display columns with a literal `...`, keeping the extension (`configuration...py`). Widths are measured in display columns, so non-ASCII names truncate correctly.
+  - **Narrow terminals:** labels shrink (to 4 columns minimum) so all tabs stay visible. Tabs are never hidden.
+  - **Modified files** show `●`.
+- **Active tab:** solid pink (`TabLineSel`: `bg` on `pink`, bold) in every mode, and it stays on the last file while focus is in NvimTree, fzf or quickfix. Inactive: `TabLine` (`muted` on `bg2`); empty space: `TabLineFill`.
+- **Mouse:** left-click a tab to show it in the editor window. From the tree, the previous editor window is used.
+- **Performance:** one render takes ~0.014 ms (5 tabs).
+
+| Key | Action |
+|---|---|
+| `<leader>1`–`<leader>5` | Go to file tab 1–5 |
+| `[b` / `]b` | Previous / next file tab (wraps; same order as the numbers; replaces Neovim's default `:bprevious`/`:bnext` maps) |
+| `<leader>bd` | Close the current file safely (asks Save / Discard / Cancel if modified; the window and the tree stay open) |
+
+`H`, `L`, `gt`, `gT` and the `<C-w>` window commands are unchanged; tabpages still work and just have no bar.
+
+## 2f. Buffer lifecycle and the 5-file limit (`lua/config/buffers.lua`)
+
+At most **5** file tabs through **managed** opens, with least-recently-used replacement.
+
+- **Recency** is updated whenever you enter a file buffer (`BufEnter`). The module's own internal switches (revealing a buffer for a prompt, restoring afterwards) don't count. Picker previews don't create buffers.
+- **Already open:** opening a file that's already open never evicts anything. Symlinks and alternate paths to it are recognized.
+- **Opening a 6th file:** the least recently used file that isn't visible in another window is closed.
+  - **Clean:** closed silently.
+  - **Modified:** it's shown and you choose **Save and close / Discard and close / Cancel**.
+  - **Save:** an unnamed buffer asks for a filename. An empty name or a failed write (e.g. a read-only file) closes nothing and cancels the open.
+  - **Cancel:** restores the previous buffer, cursor and focus.
+- **Validated first:** unreadable files and directories are rejected before anything is closed.
+- **Protected:** files visible in another split are never closed. If every file is protected, the open is rejected with a notice. Closing never closes a window; windows switch to the most recent other file, or an empty buffer.
+- **Over the limit:** if unmanaged opens pushed the count past 5, the next managed open trims back to 5 (one prompt per modified file).
+
+**Managed paths** (go through the limit):
+- **NvimTree:** `<CR>`, `o`, double-click, `O`, `<C-e>`, `<C-v>`, `<C-x>`, `<C-t>`, `<Tab>` (preview).
+- **fzf-lua:** `enter`, `ctrl-s`, `ctrl-v` and `ctrl-t` for files, grep, recent files and grep-word results. Multi-selections go to quickfix instead of opening every file.
+
+**Unmanaged paths** (can exceed 5; the tab bar then shows every file and the next managed open trims back):
+- `:edit`, `:split <file>`, `:find`, `gf`, quickfix/location-list jumps
+- startup arguments (`nvim a b c d e f`)
+- `:bnext` (still available as a command)
+- session restore, and other plugins
+
+The limit is therefore **not universally enforced**; it's a policy on the editor's own file pickers.
+
+## 2g. Fuzzy finder (`lua/plugins/ui/fzf-lua.lua`)
+
+A centred rounded float (90%×80%) with a syntax-highlighted preview. The layout flips to a vertical preview in narrow terminals. Colours come from the theme via `fzf_colors = true`, plus three groups.
+
+| Key | Picker |
+|---|---|
+| `<leader>ff` | Files (`fd`) |
+| `<leader>fg` | Live grep (`rg`) |
+| `<leader>fb` | Open buffers |
+| `<leader>fr` | Recent files (includes this session's files, so evicted files can be reopened) |
+| `<leader>fw` | Grep the word under the cursor |
+| `<leader>fl` | Lines in the current buffer |
+| `<leader>fs` | Resume the last picker |
+
+- **Inside a picker** (upstream defaults):
+  - `enter` opens;
+  - `ctrl-s` / `ctrl-v` / `ctrl-t` open in a split / vertical split / tab;
+  - `tab` multi-selects, and `alt-q` sends the selection to quickfix;
+  - `alt-h` toggles hidden files, `alt-i` toggles git-ignored files;
+  - `esc` cancels.
+- **Scope:** Neovim's working directory. Git-ignore rules are respected. Hidden files (`.env`, `.gitignore`) are included, while `.git` and ignored files (`build/`, `*.log`) are excluded. Works outside Git repositories.
+- **Grep results** open at the match's line and column.
+- **Performance** (2026-12-02):
+  - the first picker opens in ~50 ms, including a 19–31 ms plugin load; later ones take ~20–50 ms;
+  - on a 2,694-file tree, `fd` lists everything in 9–16 ms and `rg` finds 12,920 matches in 14–70 ms.
+
 ## 3. Options (`lua/config/options.lua`)
 
-- **Appearance:** `termguicolors`, `number` + `relativenumber`, `cursorline`, `signcolumn = "yes:2"`, `showtabline = 0` (no tab bar; tabpages still work via `:tabnew`, `gt`, `gT`), `scrolloff = 8`, `nowrap`, `list` with `trail=· nbsp=◇ tab=→  extends=▸ precedes=◂`
+- **Appearance:** `termguicolors`, `number` + `relativenumber`, `cursorline`, `signcolumn = "yes:2"`, `showtabline = 2` + `tabline` = the file-tab bar (§2e; tabpages still work via `:tabnew`, `gt`, `gT`), `scrolloff = 8`, `nowrap`, `list` with `trail=· nbsp=◇ tab=→  extends=▸ precedes=◂`
 - **Indentation:** 4 spaces (`expandtab`, `shiftwidth/tabstop/softtabstop = 4`) and `autoindent`. Language indentation comes from Neovim's runtime indent scripts (`indentexpr`/`cindent`); `smartindent` isn't used. Neovim's runtime ftplugins may override per language: **Go uses tabs** (gofmt style). Put overrides in `after/ftplugin/<ft>.lua`.
 - **Editing:** `clipboard = "unnamedplus"` (wl-copy on Wayland), `undofile`, `swapfile`, `autoread`, `ignorecase` + `smartcase`, `splitright`, `splitbelow`, `splitkeep = "screen"`, `smoothscroll`, `inccommand = "split"`, `confirm`, `history = 1000`
 - **Saving:** `nobackup` (no permanent `file~`). `writebackup` stays on (default), so a failed write doesn't lose the file. `backupcopy = "yes"` saves in place, keeping the inode (file watchers, hard links, bind mounts)
@@ -231,6 +311,7 @@ Commands that also load it: `:NvimTreeToggle`, `:NvimTreeFindFile`, `:NvimTreeFo
 Git hunk keymaps (`]h`, `[h`, `<leader>h*`, `ih`) are buffer-local and defined by gitsigns; see §2b. `<leader>h` is reserved for Git hunk operations.
 nvim-autopairs adds insert-mode mappings for the pair characters and `<BS>` (buffer-local) and `<CR>` (global); see §2c. `<C-h>`/`<C-w>` are not remapped.
 `<leader>e` / `<leader>E` toggle the explorer / reveal the current file (nvim-tree); see §2d.
+File tabs: `<leader>1`–`<leader>5`, `[b` / `]b`, `<leader>bd`; see §2e. Finder: `<leader>ff`, `fg`, `fb`, `fr`, `fw`, `fl`, `fs`; see §2g.
 
 ## 5. Autocommands
 
@@ -241,7 +322,7 @@ nvim-autopairs adds insert-mode mappings for the pair characters and `<BS>` (buf
 
 ## 6. Colorscheme
 
-`colors/cherryblossom.lua` is a native colorscheme (`:colorscheme cherryblossom`, sets `g:colors_name`, fires `ColorScheme`). Palette: background `#120A10`, accent `#FF8FC7`. It is the single owner of theme highlights: core UI, syntax, Treesitter fallbacks, diagnostics, diff, LSP references, indent guides (`IblIndent` = `border #3A2232`, `IblScope` = `mauve #B96F99`), gitsigns (`GitSignsAdd`/`Change`/`Delete`; `GitSigns*Inline` for word-level changes in hunk previews, replacing upstream's reverse-video fallback; an optional, commented-out `GitSignsCurrentLineBlame`), nvim-tree (a `bg2` sidebar with hidden `~`, `visual` cursor row, blue folders/icons, `border` indent markers, Git icons linked to the gitsigns colours, pink window-picker labels), and pre-styled Telescope groups. Lazy's window uses `NormalFloat`/`FloatBorder` from the theme. Don't redefine these groups elsewhere.
+`colors/cherryblossom.lua` is a native colorscheme (`:colorscheme cherryblossom`, sets `g:colors_name`, fires `ColorScheme`). Palette: background `#120A10`, accent `#FF8FC7`. It is the single owner of theme highlights: core UI, syntax, Treesitter fallbacks, diagnostics, diff, LSP references, indent guides (`IblIndent` = `border #3A2232`, `IblScope` = `mauve #B96F99`), gitsigns (`GitSignsAdd`/`Change`/`Delete`; `GitSigns*Inline` for word-level changes in hunk previews, replacing upstream's reverse-video fallback; an optional, commented-out `GitSignsCurrentLineBlame`), nvim-tree (a `bg2` sidebar with hidden `~`, `visual` cursor row, blue folders/icons, `border` indent markers, Git icons linked to the gitsigns colours, pink window-picker labels), the file tabs (`TabLineSel` pink/bold, `TabLine`, `TabLineFill`), fzf-lua (`FzfLuaNormal`/`FzfLuaBorder` → `NormalFloat`/`FloatBorder`, `FzfLuaCursorLine` = `visual`), and pre-styled Telescope groups. Lazy's window uses `NormalFloat`/`FloatBorder` from the theme. Don't redefine these groups elsewhere.
 
 ## 7. Treesitter
 
@@ -253,7 +334,7 @@ nvim-autopairs adds insert-mode mappings for the pair characters and `<BS>` (buf
 
 ## 8. External requirements
 
-Neovim ≥ 0.12, `git`, `curl`, `tar`, `tree-sitter` CLI ≥ 0.26.1 (package manager, not npm), a C compiler (gcc), `wl-copy`/`wl-paste` for the clipboard. A Nerd Font is assumed (statusline, icons).
+Neovim ≥ 0.12, `git`, `curl`, `tar`, `tree-sitter` CLI ≥ 0.26.1 (package manager, not npm), a C compiler (gcc), `wl-copy`/`wl-paste` for the clipboard. For fzf-lua: `fzf` > 0.36 (0.75.0 installed), `fd` (10.5.2) and `ripgrep` (16.0.0); no `bat` needed (built-in previewer). A Nerd Font is assumed (statusline, icons).
 
 ## 9. Maintenance
 
@@ -294,4 +375,12 @@ Neovim ≥ 0.12, `git`, `curl`, `tar`, `tree-sitter` CLI ≥ 0.26.1 (package man
   - `:NvimTreeToggle` and the other commands only exist after the first key press or command that loads the plugin;
   - there's no automatic exit when the tree is the last window;
   - nvim-tree has no `:checkhealth` module.
-- **No LSP, completion, finder or terminal management yet** (later phases).
+- **File tabs / 5-file limit:**
+  - the limit only applies to managed opens (§2f); `:edit`, startup arguments, `gf`, quickfix jumps and other plugins can exceed it until the next managed open;
+  - labels below 4 columns aren't possible, so in very narrow terminals the bar can overflow on the right;
+  - `[b`/`]b` replace Neovim's default buffer maps.
+- **fzf-lua:**
+  - previewing an unreadable file shows an upstream `EACCES` error (Press ENTER);
+  - ripgrep error lines (e.g. permission denied) can appear as grep results;
+  - no `:checkhealth` module.
+- **No LSP, completion or terminal management yet** (later phases).
