@@ -74,11 +74,13 @@ local function labels(bufs)
 end
 
 function M.render()
-  local bufs = buffers.list()
+  local bufs = buffers.slots()
+  local hidden = buffers.hidden_count()
+  local more = hidden > 0 and (" +%d "):format(hidden) or ""
   local current = buffers.current()
   local names = labels(bufs)
   -- Each tab is " N label ● " = label + number + 5 columns; shrink labels to fit all tabs.
-  local overhead = 0
+  local overhead = #more
   for i in ipairs(bufs) do
     overhead = overhead + #tostring(i) + 5
   end
@@ -92,12 +94,12 @@ function M.render()
     local label = truncate(names[buf], limit):gsub("%%", "%%%%")
     s[#s + 1] = ("%s%%%d@v:lua.require'config.tabline'.click@ %d %s%s %%T"):format(hl, buf, i, label, mark)
   end
-  return table.concat(s) .. "%#TabLineFill#"
+  return table.concat(s) .. "%#TabLineFill#" .. more
 end
 
 function M.click(buf, _, button)
   if button == "l" and vim.api.nvim_buf_is_valid(buf) then
-    for i, b in ipairs(buffers.list()) do
+    for i, b in ipairs(buffers.slots()) do
       if b == buf then
         buffers.goto(i)
       end

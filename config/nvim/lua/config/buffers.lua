@@ -1,5 +1,5 @@
 -- buffers
--- Ordinary file buffers: tab order, navigation, safe closing and LRU replacement.
+-- File buffers: five visible tab slots, navigation and safe closing.
 
 local M = {}
 
@@ -8,6 +8,7 @@ M.max = 5
 local tick = 0
 local last_used = {}
 local last_buf
+local slots = {}
 -- Set while this module switches buffers itself (revealing, restoring), which
 -- fires BufEnter but must not count as using the file.
 local internal = false
@@ -29,8 +30,8 @@ function M.is_file_buf(buf)
   return vim.api.nvim_buf_is_valid(buf) and vim.bo[buf].buflisted and vim.bo[buf].buftype == ""
 end
 
--- Tab order: ordinary listed buffers by creation order. An empty, unnamed,
--- unmodified buffer is a placeholder and gets no tab; a modified one always does.
+-- All open files, in creation order. An empty, unnamed, unmodified buffer is
+-- a placeholder and doesn't count; a modified one always does.
 function M.list()
   local bufs = {}
   for _, buf in ipairs(vim.api.nvim_list_bufs()) do
@@ -39,6 +40,70 @@ function M.list()
     end
   end
   return bufs
+end
+
+-- Most recently used first; never-entered files (e.g. startup arguments) in creation order.
+local function by_recency(a, b)
+  local ta, tb = last_used[a] or 0, last_used[b] or 0
+  if ta ~= tb then
+    return ta > tb
+  end
+  return a < b
+end
+
+-- Visible tabs: up to M.max files in fixed positions. A closed file's slot goes
+-- to the most recently used hidden file, so the other numbers don't move.
+function M.slots()
+  local open, hidden, kept = {}, {}, {}
+  for _, buf in ipairs(M.list()) do
+    open[buf] = true
+  end
+  for _, buf in ipairs(slots) do
+    kept[buf] = open[buf]
+  end
+  for _, buf in ipairs(M.list()) do
+    if not kept[buf] then
+      hidden[#hidden + 1] = buf
+    end
+  end
+  table.sort(hidden, by_recency)
+
+  local result = {}
+  for _, buf in ipairs(slots) do
+    if open[buf] then
+      result[#result + 1] = buf
+    elseif #hidden > 0 then
+      result[#result + 1] = table.remove(hidden, 1)
+    end
+  end
+  while #result < M.max and #hidden > 0 do
+    result[#result + 1] = table.remove(hidden, 1)
+  end
+  slots = result
+  return slots
+end
+
+function M.hidden_count()
+  return #M.list() - #M.slots()
+end
+
+-- A file without a tab replaces the least recently used visible one.
+local function take_slot(buf)
+  local visible = M.slots()
+  if vim.tbl_contains(visible, buf) or is_placeholder(buf) then
+    return
+  end
+  if #visible < M.max then
+    visible[#visible + 1] = buf
+    return
+  end
+  local oldest = 1
+  for i, b in ipairs(visible) do
+    if (last_used[b] or 0) < (last_used[visible[oldest]] or 0) then
+      oldest = i
+    end
+  end
+  visible[oldest] = buf
 end
 
 local function is_editor_win(win)
@@ -85,13 +150,14 @@ local function show(buf)
   vim.api.nvim_win_set_buf(win, buf)
 end
 
-function M.goto(index)
-  local buf = M.list()[index]
+function M.goto(slot)
+  local buf = M.slots()[slot]
   if buf then
     show(buf)
   end
 end
 
+-- Cycles through all open files, including ones without a visible tab.
 function M.cycle(step)
   local bufs = M.list()
   if #bufs == 0 then
@@ -127,7 +193,7 @@ local function save(buf)
 end
 
 -- Shows a modified buffer and asks what to do with it. Returns "save", "discard" or nil (cancel).
-local function resolve_modified(buf, reason)
+local function resolve_modified(buf)
   local win = M.editor_win()
   local prev_buf = win and vim.api.nvim_win_get_buf(win)
   local prev_cursor = win and vim.api.nvim_win_get_cursor(win)
@@ -136,7 +202,7 @@ local function resolve_modified(buf, reason)
     vim.cmd.redraw()
   end
   local choice = vim.fn.confirm(
-    ("%s has unsaved changes. %s"):format(display_name(buf), reason),
+    ("%s has unsaved changes. Close it?"):format(display_name(buf)),
     "&Save and close\n&Discard and close\n&Cancel",
     3,
     "Question"
@@ -160,21 +226,8 @@ local function resolve_modified(buf, reason)
   return result
 end
 
--- Removes a buffer without closing any window: windows showing it switch to
--- the most recently used other file, or to an empty buffer.
-local function remove(buf, force)
-  local alt
-  for _, b in ipairs(M.list()) do
-    if b ~= buf and (not alt or (last_used[b] or 0) > (last_used[alt] or 0)) then
-      alt = b
-    end
-  end
-  for _, win in ipairs(vim.fn.win_findbuf(buf)) do
-    set_buf(win, alt or vim.api.nvim_create_buf(true, false))
-  end
-  vim.cmd((force and "bdelete! " or "bdelete ") .. buf)
-end
-
+-- Closes a file without closing any window: windows showing it switch to the
+-- most recently used other file, or to an empty buffer.
 function M.close(buf)
   buf = buf or M.current()
   if not buf then
@@ -182,72 +235,22 @@ function M.close(buf)
   end
   local force = false
   if vim.bo[buf].modified then
-    local action = resolve_modified(buf, "Close it?")
+    local action = resolve_modified(buf)
     if not action then
       return
     end
     force = action == "discard"
   end
-  remove(buf, force)
-end
-
-local function find_loaded(path)
-  local real = vim.uv.fs_realpath(path) or vim.fn.fnamemodify(path, ":p")
-  for _, buf in ipairs(vim.api.nvim_list_bufs()) do
-    local name = vim.api.nvim_buf_get_name(buf)
-    if name ~= "" and vim.bo[buf].buflisted and (vim.uv.fs_realpath(name) or name) == real then
-      return buf
+  local alt
+  for _, b in ipairs(M.list()) do
+    if b ~= buf and (not alt or by_recency(b, alt)) then
+      alt = b
     end
   end
-end
-
--- Called before a managed open (NvimTree, fzf-lua). Makes room by closing the
--- least recently used file when 5 are open. Returns false if the open must not happen.
-function M.prepare(path)
-  path = vim.fn.fnamemodify(path, ":p")
-  if vim.fn.isdirectory(path) == 1 or find_loaded(path) then
-    return true
+  for _, win in ipairs(vim.fn.win_findbuf(buf)) do
+    set_buf(win, alt or vim.api.nvim_create_buf(true, false))
   end
-  if vim.uv.fs_stat(path) and not vim.uv.fs_access(path, "R") then
-    vim.notify("Cannot read " .. vim.fn.fnamemodify(path, ":~:."), vim.log.levels.ERROR)
-    return false
-  end
-
-  local origin = vim.api.nvim_get_current_win()
-  local target = M.editor_win()
-  -- Normally one pass; more only if unmanaged opens (e.g. :edit) went past the limit.
-  while #M.list() >= M.max do
-    -- Files shown in a window other than the target editor window are protected.
-    local victim
-    for _, buf in ipairs(M.list()) do
-      local protected = false
-      for _, win in ipairs(vim.fn.win_findbuf(buf)) do
-        if win ~= target then
-          protected = true
-        end
-      end
-      if not protected and (not victim or (last_used[buf] or 0) < (last_used[victim] or 0)) then
-        victim = buf
-      end
-    end
-    if not victim then
-      vim.notify(("All %d files are visible in other windows; close one first."):format(M.max), vim.log.levels.WARN)
-      return false
-    end
-
-    local force = false
-    if vim.bo[victim].modified then
-      local action = resolve_modified(victim, ("Opening %s closes it."):format(vim.fn.fnamemodify(path, ":t")))
-      if not action then
-        pcall(vim.api.nvim_set_current_win, origin)
-        return false
-      end
-      force = action == "discard"
-    end
-    remove(victim, force)
-  end
-  pcall(vim.api.nvim_set_current_win, origin)
-  return true
+  vim.cmd((force and "bdelete! " or "bdelete ") .. buf)
 end
 
 function M.setup()
@@ -258,6 +261,7 @@ function M.setup()
         tick = tick + 1
         last_used[args.buf] = tick
         last_buf = args.buf
+        take_slot(args.buf)
       end
     end,
   })

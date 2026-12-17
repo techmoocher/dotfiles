@@ -11,6 +11,6 @@ keymap.set("i", "<C-Up>", "<C-o>{", { desc = "Move up one paragraph" })
 for i = 1, 5 do
   keymap.set("n", "<leader>" .. i, function() require("config.buffers").goto(i) end, { desc = "Go to file tab " .. i })
 end
-keymap.set("n", "[b", function() require("config.buffers").cycle(-1) end, { desc = "Previous file tab" })
-keymap.set("n", "]b", function() require("config.buffers").cycle(1) end, { desc = "Next file tab" })
+keymap.set("n", "[b", function() require("config.buffers").cycle(-1) end, { desc = "Previous open file" })
+keymap.set("n", "]b", function() require("config.buffers").cycle(1) end, { desc = "Next open file" })
 keymap.set("n", "<leader>bd", function() require("config.buffers").close() end, { desc = "Close file tab" })
