@@ -74,8 +74,7 @@ local function labels(bufs)
 end
 
 function M.render()
-  local bufs = buffers.slots()
-  local hidden = buffers.hidden_count()
+  local bufs, hidden = buffers.slots()
   local more = hidden > 0 and (" +%d "):format(hidden) or ""
   local current = buffers.current()
   local names = labels(bufs)

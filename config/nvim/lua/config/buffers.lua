@@ -7,7 +7,6 @@ M.max = 5
 
 local tick = 0
 local last_used = {}
-local last_buf
 local slots = {}
 -- Set while this module switches buffers itself (revealing, restoring), which
 -- fires BufEnter but must not count as using the file.
@@ -30,12 +29,17 @@ function M.is_file_buf(buf)
   return vim.api.nvim_buf_is_valid(buf) and vim.bo[buf].buflisted and vim.bo[buf].buftype == ""
 end
 
--- All open files, in creation order. An empty, unnamed, unmodified buffer is
--- a placeholder and doesn't count; a modified one always does.
+-- An empty, unnamed, unmodified buffer is a placeholder, not an open file;
+-- a modified one always counts.
+function M.is_open(buf)
+  return M.is_file_buf(buf) and not is_placeholder(buf)
+end
+
+-- All open files, in creation order.
 function M.list()
   local bufs = {}
   for _, buf in ipairs(vim.api.nvim_list_bufs()) do
-    if M.is_file_buf(buf) and not is_placeholder(buf) then
+    if M.is_open(buf) then
       bufs[#bufs + 1] = buf
     end
   end
@@ -51,22 +55,28 @@ local function by_recency(a, b)
   return a < b
 end
 
--- Visible tabs: up to M.max files in fixed positions. A closed file's slot goes
--- to the most recently used hidden file, so the other numbers don't move.
+-- Visible tabs: up to M.max files in fixed positions, plus the number of open
+-- files without a tab. A closed file's slot goes to the most recently used
+-- hidden file, so the other numbers don't move.
 function M.slots()
-  local open, hidden, kept = {}, {}, {}
-  for _, buf in ipairs(M.list()) do
+  local list = M.list()
+  local open, kept, hidden, free = {}, {}, {}, M.max
+  for _, buf in ipairs(list) do
     open[buf] = true
   end
   for _, buf in ipairs(slots) do
-    kept[buf] = open[buf]
+    if open[buf] then
+      kept[buf], free = true, free - 1
+    end
   end
-  for _, buf in ipairs(M.list()) do
+  for _, buf in ipairs(list) do
     if not kept[buf] then
       hidden[#hidden + 1] = buf
     end
   end
-  table.sort(hidden, by_recency)
+  if free > 0 then
+    table.sort(hidden, by_recency)
+  end
 
   local result = {}
   for _, buf in ipairs(slots) do
@@ -80,11 +90,7 @@ function M.slots()
     result[#result + 1] = table.remove(hidden, 1)
   end
   slots = result
-  return slots
-end
-
-function M.hidden_count()
-  return #M.list() - #M.slots()
+  return slots, #list - #slots
 end
 
 -- A file without a tab replaces the least recently used visible one.
@@ -129,14 +135,13 @@ function M.editor_win()
   end
 end
 
--- The highlighted tab stays on the last file even while focus is elsewhere.
+-- The file in the editor window, so the highlighted tab and closing follow it
+-- even while focus is in NvimTree or another non-file window.
 function M.current()
-  local buf = vim.api.nvim_get_current_buf()
-  if M.is_file_buf(buf) then
+  local win = M.editor_win()
+  local buf = win and vim.api.nvim_win_get_buf(win)
+  if buf and M.is_file_buf(buf) then
     return buf
-  end
-  if last_buf and M.is_file_buf(last_buf) then
-    return last_buf
   end
 end
 
@@ -163,9 +168,9 @@ function M.cycle(step)
   if #bufs == 0 then
     return
   end
-  local pos = 1
+  local pos, current = 1, M.current()
   for i, buf in ipairs(bufs) do
-    if buf == M.current() then
+    if buf == current then
       pos = i
     end
   end
@@ -254,13 +259,24 @@ function M.close(buf)
 end
 
 function M.setup()
+  local group = vim.api.nvim_create_augroup("UserBuffers", { clear = true })
   vim.api.nvim_create_autocmd("BufEnter", {
-    group = vim.api.nvim_create_augroup("UserBuffers", { clear = true }),
+    group = group,
     callback = function(args)
       if not internal and M.is_file_buf(args.buf) then
         tick = tick + 1
         last_used[args.buf] = tick
-        last_buf = args.buf
+        take_slot(args.buf)
+      end
+    end,
+  })
+  -- A new unnamed buffer becomes a file, and takes a tab, once it has changes.
+  vim.api.nvim_create_autocmd({ "TextChanged", "TextChangedI" }, {
+    group = group,
+    callback = function(args)
+      if vim.api.nvim_buf_get_name(args.buf) == "" and not vim.tbl_contains(slots, args.buf) and M.is_open(args.buf) then
+        tick = tick + 1
+        last_used[args.buf] = tick
         take_slot(args.buf)
       end
     end,

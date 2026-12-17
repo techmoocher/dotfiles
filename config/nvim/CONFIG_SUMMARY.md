@@ -221,18 +221,19 @@ A native `'tabline'` (`showtabline = 2`) showing up to **5 visible file tabs** i
 
 **Nothing is ever closed, saved or discarded automatically**; only the number of *visible tabs* is limited.
 
-- **Open files:** listed buffers with `buftype == ""`. An empty, unnamed, unmodified buffer is a placeholder and doesn't count; an unnamed *modified* buffer does (`[No Name] ●`). NvimTree, terminals, quickfix, help, fzf, prompt and other special buffers never get a tab.
+- **Open files:** listed buffers with `buftype == ""`. An empty, unnamed, unmodified buffer is a placeholder and doesn't count; an unnamed *modified* buffer does (`[No Name] ●`) and takes a slot as soon as it has changes, even when all five are in use (`TextChanged`/`TextChangedI`). NvimTree, terminals, quickfix, help, fzf, prompt and other special buffers never get a tab.
 - **Slots:**
   - Entering a file that has no tab puts it in the **least recently used slot**, replacing that tab in place, so every other tab keeps its number. The replaced file stays open (and modified, if it was); it's just hidden and counted in `+N`.
   - Closing a file whose tab is visible gives that slot to the most recently used hidden file. Only when no hidden file is left do later tabs shift left.
   - Files opened without being entered (e.g. `nvim a b c d e f g`) fill the slots in order.
-- **Recency** comes from `BufEnter` on file buffers. The module's own reveal/restore switches during the close prompt don't count.
+- **Recency** comes from `BufEnter` on file buffers (and the first edit of an unnamed buffer). The module's own reveal/restore switches during the close prompt don't count.
+- **Cost:** each tabline render enumerates buffers once and sorts only when a slot needs refilling.
 - **Label format:** ` N name ● `, the slot number then the basename.
   - **Duplicate basenames** among visible tabs get parent folders until they're unique (`a/init.lua`, `b/init.lua`).
   - **Long names** are cut to 18 display columns with a literal `...`, keeping the extension (`configuration...py`). Widths are measured in display columns, so non-ASCII names truncate correctly.
   - **Narrow terminals:** labels shrink (to 4 columns minimum) so all tabs and `+N` stay visible.
   - **Modified files** show `●`.
-- **Active tab:** solid pink (`TabLineSel`: `bg` on `pink`, bold) in every mode. It stays on the last file while focus is in NvimTree, fzf or quickfix, and follows files opened from the tree even when focus stays there (e.g. `<Tab>` preview). Inactive: `TabLine` (`muted` on `bg2`). `+N` and empty space: `TabLineFill`.
+- **Active tab:** solid pink (`TabLineSel`: `bg` on `pink`, bold) in every mode. While focus is in NvimTree, fzf, quickfix, help or a terminal, the current file is the one in this tabpage's editor window: the previous window if it's an editor window, otherwise the first one. So it follows files opened from the tree even when focus stays there (e.g. `<Tab>` preview), and `<leader>bd` closes that file. Inactive: `TabLine` (`muted` on `bg2`). `+N` and empty space: `TabLineFill`.
 - **Mouse:** left-click a tab to show it in the editor window. From the tree, the previous editor window is used.
 
 | Key | Action |
@@ -240,7 +241,7 @@ A native `'tabline'` (`showtabline = 2`) showing up to **5 visible file tabs** i
 | `<leader>1`–`<leader>5` | Go to visible tab slot 1–5 |
 | `[b` / `]b` | Previous / next **open file**, including hidden ones, in creation order; wraps. A hidden file you land on takes the LRU slot. Replaces Neovim's default `:bprevious`/`:bnext` maps |
 | `<leader><Tab>` | Floating file switcher (§2g) |
-| `<leader>bd` | Close the current file safely: asks Save / Discard / Cancel if modified. Never closes a window: windows showing it switch to the most recent other file, or an empty buffer. An unnamed buffer asks for a filename, and a failed save closes nothing |
+| `<leader>bd` | Close the current file (the editor window's, even from the tree) safely: asks Save / Discard / Cancel if modified. Never closes a window: windows showing it switch to the most recent other file, or an empty buffer. An unnamed buffer asks for a filename, and a failed save closes nothing |
 
 `H`, `L`, `gt`, `gT` and the `<C-w>` window commands are unchanged; tabpages still work and just have no bar.
 
@@ -265,8 +266,8 @@ A centred rounded float (90%×80%) with a syntax-highlighted preview. The layout
 | `<leader>fs` | Resume the last picker |
 
 **File switcher** (`<leader><Tab>`): fzf-lua's buffers picker in a smaller float (about 65% × 45%, rounded) with no preview.
-- **Listed:** every open file, including ones with no visible tab, most recently used first. The current file is pinned on top (`%a`); `h` marks hidden and `+` modified. Icons and paths relative to the working directory are shown.
-- **Not listed:** terminals, NvimTree, help, quickfix and empty placeholders (filtered through `config.buffers`).
+- **Listed:** every open file, including ones with no visible tab, most recently used first. When opened from a file, that file is pinned on top as a header line (`%a`); from the tree, a terminal or an empty buffer nothing is pinned and every entry is selectable. `h` marks hidden and `+` modified. Icons and paths relative to the working directory are shown.
+- **Not listed:** terminals, NvimTree, help, quickfix and empty placeholders (a per-buffer `config.buffers.is_open` check).
 - **Keys:** type to fuzzy-filter, `ctrl-j` / `ctrl-k` move, `enter` switches, `ctrl-v` opens in a vertical split, `esc` dismisses. fzf-lua's `ctrl-x` deletes the selected buffer (its own save dialog; it also closes windows showing it, unlike `<leader>bd`).
 
 - **Inside a picker** (upstream defaults):
@@ -371,6 +372,7 @@ Neovim ≥ 0.12, `git`, `curl`, `tar`, `tree-sitter` CLI ≥ 0.26.1 (package man
   - labels below 4 columns aren't possible, so in very narrow terminals the bar can overflow on the right;
   - `[b`/`]b` replace Neovim's default buffer maps;
   - `ctrl-x` in the switcher deletes through fzf-lua, not `<leader>bd`: a modified buffer gets fzf-lua's own save dialog, and a window showing the buffer is closed (`nvim_buf_delete`). Use `<leader>bd` to keep windows.
+  - picking a file in the switcher while focus is in a terminal or help window shows it in that window (fzf-lua's default); the terminal buffer stays open, hidden. From NvimTree it opens in the editor window.
 - **fzf-lua:**
   - previewing an unreadable file shows an upstream `EACCES` error (Press ENTER);
   - ripgrep error lines (e.g. permission denied) can appear as grep results;

@@ -11,13 +11,16 @@ return {
     {
       "<leader><Tab>",
       function()
+        local buffers = require("config.buffers")
+        local from_file = buffers.is_open(vim.api.nvim_get_current_buf())
         require("fzf-lua").buffers({
           previewer = false,
           winopts = { height = 0.45, width = 0.65 },
           -- Open files only: no terminals, explorer, help, quickfix or empty placeholders.
-          filter = function(buf)
-            return vim.tbl_contains(require("config.buffers").list(), buf)
-          end,
+          filter = buffers.is_open,
+          -- The first line is reserved for the current buffer; if that isn't a
+          -- file, the first file would take its place and be unselectable.
+          fzf_opts = not from_file and { ["--header-lines"] = false } or nil,
         })
       end,
       desc = "Switch file",
