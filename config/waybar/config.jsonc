@@ -2,6 +2,7 @@
     "layer":    "top",
     "position": "top",
     "height":   46,
+    "include":  "~/.config/waybar/cpu/$(nproc --all).jsonc",
 
     "modules-left": [
         //"custom/arch",
@@ -151,9 +152,8 @@
         "max-length":     10,
         "justify":        "center",
         "format":         "󰍛  {usage}%",
-        "format-alt":     "{icon0}{icon1}{icon2}{icon3}",
-        "format-icons":   ["▁", "▂", "▃", "▄", "▅", "▆", "▇", "█"],
-        "tooltip-format": "Core 󰬺\t{usage0}%\nCore 󰬻\t{usage1}%\nCore 󰬼\t{usage2}%\nCore 󰬽\t{usage3}%"
+        "format-alt":     "{icons}",
+        "format-icons":   ["▁", "▂", "▃", "▄", "▅", "▆", "▇", "█"]
     },
 
     "memory": {
