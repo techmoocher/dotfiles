@@ -16,8 +16,7 @@ window#waybar {
 #custom-weather,
 #tray,
 #clock,
-#cpu,
-#memory,
+#cpu-memory,
 #pulseaudio,
 #backlight,
 #battery,
@@ -79,13 +78,35 @@ window#waybar {
     color:              #FFB6C1;
 }
 
-#cpu,
-#memory,
 #pulseaudio,
 #backlight,
 #battery,
 #network {
     padding-right:    10px;
+}
+
+/* CPU + RAM share one capsule; the group draws it, the 1px separator is a
+   centered gradient strip on RAM's left edge */
+#cpu-memory {
+    padding:            0;
+}
+#cpu,
+#memory {
+    padding:            6px 10px;
+    transition:         color 0.2s ease;
+}
+#cpu {
+    padding-left:       12px;
+}
+#memory {
+    background-image:   linear-gradient(rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.2));
+    background-size:    1px 55%;
+    background-position: left center;
+    background-repeat:  no-repeat;
+}
+#cpu:hover,
+#memory:hover {
+    color:              #FFD3DB;
 }
 
 #custom-power {
@@ -100,8 +121,7 @@ window#waybar {
 box:hover > #custom-weather,
 #tray:hover,
 #clock:hover,
-#cpu:hover,
-#memory:hover,
+#cpu-memory:hover,
 #pulseaudio:hover,
 #backlight:hover,
 #battery:hover,

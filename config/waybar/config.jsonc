@@ -19,8 +19,7 @@
     "modules-right": [
         "network",
         "bluetooth",
-        "cpu",
-        "memory",
+        "group/cpu-memory",
         "pulseaudio",
         "battery",
         "custom/power"
@@ -142,6 +141,11 @@
         "tooltip-format-enumerate-connected-battery":   "󰥉   {device_alias}\t{device_battery_percentage}%"
     },
 
+    "group/cpu-memory": {
+        "orientation":  "horizontal",
+        "modules":      ["cpu", "memory"]
+    },
+
     "cpu": {
         "interval":       10,
         "max-length":     10,
@@ -210,7 +214,7 @@
             "default":  ["󰂃 ", "󰁻 ", "󰁼 ", "󰁽 ", "󰁾 ", "󰁿 ", "󰂀 ", "󰂁 ", "󰂂 ", "󰁹 "]
         },
         "format-time":  "{H} hrs, {m} mins",
-        "on-click":     "btm --expanded --default_widget_type battery"
+        "on-click":     "${TERMINAL:-kitty} --class waybar-battery -e btm --expanded --default_widget_type battery"
     },
 
     "custom/power": {

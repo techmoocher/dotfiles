@@ -31,6 +31,7 @@ local floating = {
     -- { class = "sys-info",    size = "1100 700" },
     -- { class = "netmenu",     size = "700 500"  },
     -- { class = "sys-monitor", size = "1200 750" },
+    { class = "waybar-battery", size = "(monitor_w*0.5) (monitor_h*0.5)" },
 }
 
 for _, w in ipairs(floating) do
