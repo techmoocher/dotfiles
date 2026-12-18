@@ -153,7 +153,7 @@
         "format":         "󰍛  {usage}%",
         "format-alt":     "{icon0}{icon1}{icon2}{icon3}",
         "format-icons":   ["▁", "▂", "▃", "▄", "▅", "▆", "▇", "█"],
-        "tooltip-format": "󰬺  {usage0}%\t󰬻  {usage1}%\t󰬼  {usage2}%\t󰬽  {usage3}%\n󰾆  {min_frequency}\t󰾅  {avg_frequency}\t󰓅  {max_frequency}"
+        "tooltip-format": "Core 󰬺\t{usage0}%\nCore 󰬻\t{usage1}%\nCore 󰬼\t{usage2}%\nCore 󰬽\t{usage3}%"
     },
 
     "memory": {
