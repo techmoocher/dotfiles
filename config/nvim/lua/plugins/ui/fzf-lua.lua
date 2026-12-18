@@ -1,5 +1,46 @@
 -- fzf-lua
--- Fuzzy file navigation and content searching.
+-- Fuzzy file navigation, content searching, command palette and file comparison.
+
+local warn = vim.log.levels.WARN
+
+-- Picks a file and diffs it against the editor window's file in a vertical split.
+local function compare()
+  local buffers = require("config.buffers")
+  local win = buffers.editor_win()
+  local buf = win and vim.api.nvim_win_get_buf(win)
+  if not buf or not buffers.is_open(buf) then
+    return vim.notify("No file to compare.", warn)
+  end
+  for _, w in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+    if vim.wo[w].diff then
+      return vim.notify("Already comparing; end it with :diffoff! first.", warn)
+    end
+  end
+  require("fzf-lua").files({
+    winopts = { title = " Compare with " },
+    fzf_opts = { ["--no-multi"] = true },
+    actions = {
+      enter = function(selected, opts)
+        local entry = selected[1] and require("fzf-lua").path.entry_to_file(selected[1], opts)
+        local path = entry and vim.fn.fnamemodify(entry.path, ":p")
+        if not path or vim.fn.filereadable(path) == 0 or not vim.api.nvim_win_is_valid(win) then
+          return vim.notify("Nothing to compare.", warn)
+        end
+        if vim.fn.resolve(path) == vim.fn.resolve(vim.api.nvim_buf_get_name(buf)) then
+          return vim.notify("Can't compare a file with itself.", warn)
+        end
+        vim.api.nvim_set_current_win(win)
+        -- An already-open buffer is reused, so unsaved changes are compared.
+        local ok, err = pcall(vim.cmd, "vsplit " .. vim.fn.fnameescape(path))
+        if not ok then
+          return vim.notify(err, vim.log.levels.ERROR)
+        end
+        vim.cmd("diffthis")
+        vim.api.nvim_win_call(win, vim.cmd.diffthis)
+      end,
+    },
+  })
+end
 
 return {
   "ibhagwan/fzf-lua",
@@ -32,6 +73,8 @@ return {
     { "<leader>fw", "<cmd>FzfLua grep_cword<CR>", desc = "Search word" },
     { "<leader>fl", "<cmd>FzfLua blines<CR>", desc = "Search buffer lines" },
     { "<leader>fs", "<cmd>FzfLua resume<CR>", desc = "Resume search" },
+    { "<leader>fc", "<cmd>FzfLua commands<CR>", desc = "Command palette" },
+    { "<leader>fd", compare, desc = "Compare with file" },
   },
 
   opts = {
@@ -43,6 +86,9 @@ return {
     fzf_colors = true,
     oldfiles = {
       include_current_session = true,
+    },
+    commands = {
+      winopts = { preview = { hidden = true } },
     },
   },
 }

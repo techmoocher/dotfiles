@@ -1,6 +1,6 @@
 # Neovim Config — Summary
 
-> Snapshot: 2026-12-17 (Phase 2.3: simplified file navigation) · Neovim **v0.12.6** · lazy.nvim · 10 plugins
+> Snapshot: 2026-12-17 (Phase 2.4: command palette and file comparison) · Neovim **v0.12.6** · lazy.nvim · 10 plugins
 > Live config: `~/.config/nvim` · Repo snapshot: `~/workspace/dotfiles/config/nvim`
 
 ## 1. Layout
@@ -29,7 +29,7 @@ nvim/
             ├── indent-blankline.lua  # indentation guides
             ├── lualine.lua     # statusline
             ├── nvim-tree.lua   # file explorer sidebar
-            └── fzf-lua.lua     # fuzzy finder
+            └── fzf-lua.lua     # fuzzy finder, command palette, file comparison
 ```
 
 **Load order** (`init.lua`): `config.options` → `config.keymaps` → `config.autocmds` →
@@ -249,7 +249,7 @@ A native `'tabline'` (`showtabline = 2`) showing up to **5 visible file tabs** i
 
 There is no open-time policy any more: NvimTree and fzf-lua use their upstream open actions, as do `:edit`, `gf`, quickfix jumps and other plugins. Every route behaves the same: the file gets the LRU tab slot, and nothing is closed.
 
-## 2g. Fuzzy finder and file switcher (`lua/plugins/ui/fzf-lua.lua`)
+## 2g. Fuzzy finder, file switcher, command palette and file comparison (`lua/plugins/ui/fzf-lua.lua`)
 
 A centred rounded float (90%×80%) with a syntax-highlighted preview. The layout flips to a vertical preview in narrow terminals. Colours come from the theme via `fzf_colors = true`, plus three groups.
 
@@ -264,11 +264,25 @@ A centred rounded float (90%×80%) with a syntax-highlighted preview. The layout
 | `<leader>fw` | Grep the word under the cursor |
 | `<leader>fl` | Lines in the current buffer |
 | `<leader>fs` | Resume the last picker |
+| `<leader>fc` | **Command palette** (see below) |
+| `<leader>fd` | **Compare the current file with another** (see below) |
 
 **File switcher** (`<leader><Tab>`): fzf-lua's buffers picker in a smaller float (about 65% × 45%, rounded) with no preview.
 - **Listed:** every open file, including ones with no visible tab, most recently used first. When opened from a file, that file is pinned on top as a header line (`%a`); from the tree, a terminal or an empty buffer nothing is pinned and every entry is selectable. `h` marks hidden and `+` modified. Icons and paths relative to the working directory are shown.
 - **Not listed:** terminals, NvimTree, help, quickfix and empty placeholders (a per-buffer `config.buffers.is_open` check).
 - **Keys:** type to fuzzy-filter, `ctrl-j` / `ctrl-k` move, `enter` switches, `ctrl-v` opens in a vertical split, `esc` dismisses. fzf-lua's `ctrl-x` deletes the selected buffer (its own save dialog; it also closes windows showing it, unlike `<leader>bd`).
+
+**Command palette** (`<leader>fc`): fzf-lua's `commands` picker in the standard float, with the preview pane hidden (`winopts.preview.hidden`; fzf-lua's command-definition preview is still available with its preview toggle key).
+- **Listed:** Ex commands from Neovim's built-in index (with their help descriptions), plus user and plugin commands (`:NvimTreeToggle`, `:Gitsigns`, `:FzfLua`, `:Lazy`, …) and buffer-local ones. Recently used commands from `:history` come first.
+- **`enter`** puts `:Command` on the command line instead of running it (upstream `ex_run`). Type arguments, a range or `!`, then press Enter; commands without arguments take a second Enter. Completion, history and errors are native, because the command line runs it.
+
+**File comparison** (`<leader>fd`): the files picker (same scope, keys and preview), titled *Compare with*, single selection only. `enter` opens the chosen file in a vertical split to the right of the current file and runs native `:diffthis` in both windows. End it with `:diffoff!`; both windows stay open.
+- **Current file:** the file in the editor window, as for `<leader>bd` (works from the tree). An empty placeholder or non-file buffer gives *No file to compare*.
+- **Unsaved changes:** nothing is saved or reloaded. If the chosen file is already open, its buffer is reused, so in-memory changes are compared (on either side).
+- **Refused, layout unchanged:** the same file (also through a symlink), a selection that isn't a readable file (e.g. Enter with no match), and starting a comparison while any window in this tabpage is already in diff mode (*Already comparing; end it with :diffoff! first*), so a third file can't be added by accident. `esc` cancels without changes.
+- **Names** with spaces or special characters (`my file (1).txt`, `we'ird #%&.txt`) are escaped with `fnameescape`.
+- The compared file takes a tab slot like any opened file (§2e). Other windows in the tabpage are left alone and stay out of the diff.
+- Colours are the theme's existing `DiffAdd` / `DiffChange` / `DiffDelete` / `DiffText`; `diffopt` includes `linematch:60` (§3).
 
 - **Inside a picker** (upstream defaults):
   - `enter` opens;
@@ -302,7 +316,7 @@ A centred rounded float (90%×80%) with a syntax-highlighted preview. The layout
 Git hunk keymaps (`]h`, `[h`, `<leader>h*`, `ih`) are buffer-local and defined by gitsigns; see §2b. `<leader>h` is reserved for Git hunk operations.
 nvim-autopairs adds insert-mode mappings for the pair characters and `<BS>` (buffer-local) and `<CR>` (global); see §2c. `<C-h>`/`<C-w>` are not remapped.
 `<leader>e` / `<leader>E` toggle the explorer / reveal the current file (nvim-tree); see §2d.
-File tabs: `<leader>1`–`<leader>5`, `[b` / `]b`, `<leader>bd`; see §2e. Switcher `<leader><Tab>`, project files `<C-p>`; finder `<leader>ff`, `fg`, `fb`, `fr`, `fw`, `fl`, `fs`; see §2g.
+File tabs: `<leader>1`–`<leader>5`, `[b` / `]b`, `<leader>bd`; see §2e. Switcher `<leader><Tab>`, project files `<C-p>`; finder `<leader>ff`, `fg`, `fb`, `fr`, `fw`, `fl`, `fs`; command palette `<leader>fc`; compare files `<leader>fd`; see §2g.
 
 ## 5. Autocommands
 
@@ -377,4 +391,10 @@ Neovim ≥ 0.12, `git`, `curl`, `tar`, `tree-sitter` CLI ≥ 0.26.1 (package man
   - previewing an unreadable file shows an upstream `EACCES` error (Press ENTER);
   - ripgrep error lines (e.g. permission denied) can appear as grep results;
   - no `:checkhealth` module.
+- **Command palette:** `enter` only fills in the command line, so commands without arguments need a second Enter; built-in commands are listed by their full names (`edit`, not `e`).
+- **File comparison:**
+  - only files the files picker lists can be chosen (working directory, git-ignored files hidden unless `alt-i`); an unnamed buffer can be the current side but not the chosen one;
+  - the picker's other keys (`ctrl-v`, `ctrl-s`, `ctrl-t`, `alt-q`) keep their upstream meaning and open the file without comparing;
+  - the "already comparing" check is per tabpage, and `'diff'` is window-local: opening another buffer in a diff window (`:e`, the switcher) adds it to the comparison, as in plain Neovim;
+  - `:diffoff!` ends diff mode but leaves both windows; close one with `<C-w>c` or `:only`.
 - **No LSP, completion or terminal management yet** (later phases).
