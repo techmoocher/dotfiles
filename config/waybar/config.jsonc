@@ -178,7 +178,6 @@
         "modules":      ["wireplumber#sink", "wireplumber#source"]
     },
 
-    // "audible" (>= 1%) selects the white formats; the base formats cover 0%
     "wireplumber#sink": {
         "node-type":                "Audio/Sink",
         "states":                   { "audible": 1 },
@@ -188,7 +187,7 @@
         "format-bluetooth-audible": "{icon} {volume}%",
         "format-muted":             "{icon} {volume}%",
         "format-icons": {
-            //"speaker":          "󰓃 ",
+            "speaker":          "󰓃 ",
             "headphone":        " ",
             "hands-free":       " ",
             "headset":          " ",
@@ -196,12 +195,13 @@
             "hifi":             "󰴸 ",
             "car":              " ",
             "default":          [" ", " ", "  "],
-            "headphone-muted":  "<span foreground='#E95678'>󰝟</span> ",
-            "hands-free-muted": "<span foreground='#E95678'>󰝟</span> ",
-            "headset-muted":    "<span foreground='#E95678'>󰝟</span> ",
-            "portable-muted":   "<span foreground='#E95678'>󰝟</span> ",
-            "hifi-muted":       "<span foreground='#E95678'>󰝟</span> ",
-            "car-muted":        "<span foreground='#E95678'>󰝟</span> ",
+            "speaker-muted":    "<span foreground='#E95678'>󰓄</span> ",
+            "headphone-muted":  "<span foreground='#E95678'>󰟎</span> ",
+            "hands-free-muted": "<span foreground='#E95678'>󰟎</span> ",
+            "headset-muted":    "<span foreground='#E95678'>󰟎</span> ",
+            "portable-muted":   "<span foreground='#E95678'></span> ",
+            "hifi-muted":       "<span foreground='#E95678'>󰓄</span> ",
+            "car-muted":        "<span foreground='#E95678'>󰸜</span> ",
             "default-muted":    "<span foreground='#E95678'>󰝟</span> "
         },
         "tooltip-format":   "{icon} {node_name}\nVolume: {volume}%",
