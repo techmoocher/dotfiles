@@ -17,7 +17,7 @@ window#waybar {
 #tray,
 #clock,
 #cpu-memory,
-#pulseaudio,
+#audio,
 #backlight,
 #battery,
 #network,
@@ -78,27 +78,31 @@ window#waybar {
     color:              #FFB6C1;
 }
 
-#pulseaudio,
 #backlight,
 #battery,
 #network {
     padding-right:    10px;
 }
 
-/* CPU + RAM share one capsule; the group draws it, the 1px separator is a
-   centered gradient strip on RAM's left edge */
-#cpu-memory {
+/* Grouped capsules (CPU + RAM, speaker + mic): the group draws the capsule,
+   the 1px separator is a centered gradient strip on the right module's left edge */
+#cpu-memory,
+#audio {
     padding:            0;
 }
 #cpu,
-#memory {
+#memory,
+#wireplumber.sink,
+#wireplumber.source {
     padding:            6px 10px;
-    transition:         color 0.2s ease;
+    transition:         color 0.2s ease, background-color 0.2s ease;
 }
-#cpu {
+#cpu,
+#wireplumber.sink {
     padding-left:       12px;
 }
-#memory {
+#memory,
+#wireplumber.source {
     background-image:   linear-gradient(rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.2));
     background-size:    1px 55%;
     background-position: left center;
@@ -107,6 +111,12 @@ window#waybar {
 #cpu:hover,
 #memory:hover {
     color:              #FFD3DB;
+}
+/* Audio keeps its white/red icon semantics; hover tints the section instead */
+#wireplumber.sink:hover,
+#wireplumber.source:hover {
+    background-color:   rgba(255, 255, 255, 0.06);
+    border-radius:      999px;
 }
 
 #custom-power {
@@ -122,7 +132,7 @@ box:hover > #custom-weather,
 #tray:hover,
 #clock:hover,
 #cpu-memory:hover,
-#pulseaudio:hover,
+#audio:hover,
 #backlight:hover,
 #battery:hover,
 #network:hover,

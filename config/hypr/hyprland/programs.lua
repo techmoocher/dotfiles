@@ -4,5 +4,5 @@ return {
     fileManager   = "kitty --class=yazi --title=yazi -e yazi",
     browser       = "firefox",
     taskManager   = "kitty --class=bottom --title=bottom -e btm",
-    volumeControl = "pavucontrol"
+    volumeControl = "${TERMINAL:-kitty} --class waybar-audio -e wiremix"
 }

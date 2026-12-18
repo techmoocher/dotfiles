@@ -21,7 +21,7 @@
         "network",
         "bluetooth",
         "group/cpu-memory",
-        "pulseaudio",
+        "group/audio",
         "battery",
         "custom/power"
     ],
@@ -173,26 +173,56 @@
         "tooltip-format":   "   RAM: {used:0.2f}GB / {total:0.2f}GB - {percentage}%\n   SWP: {swapUsed:0.2f}GB / {swapTotal:0.2f}GB - {swapPercentage}%"
     },
 
-    "pulseaudio": {
-        "max-length":       10,
-        "format":           "{icon} {volume}%",
-        //"format-bluetooth": "󰂯  {volume}%",
-        "format-muted":     "󰝟  {volume}%",
+    "group/audio": {
+        "orientation":  "horizontal",
+        "modules":      ["wireplumber#sink", "wireplumber#source"]
+    },
+
+    // "audible" (>= 1%) selects the white formats; the base formats cover 0%
+    "wireplumber#sink": {
+        "node-type":                "Audio/Sink",
+        "states":                   { "audible": 1 },
+        "format":                   "<span foreground='#E95678'></span>  {volume}%",
+        "format-audible":           "{icon} {volume}%",
+        "format-bluetooth":         "<span foreground='#E95678'></span>  {volume}%",
+        "format-bluetooth-audible": "{icon} {volume}%",
+        "format-muted":             "{icon} {volume}%",
         "format-icons": {
-            //"speaker":      "󰓃 ",
-            "headphone":    " ",
-            "hands-free":   " ",
-            "headset":      " ",
-            "phone":        " ",
-            "portable":     " ",
-            "phone-muted":  " ",
-            "hdmi":         "󱜤 ",
-            "hifi":         "󰴸 ",
-            "car":          " ",
-            "default":      [" ", " ", "  "]
+            //"speaker":          "󰓃 ",
+            "headphone":        " ",
+            "hands-free":       " ",
+            "headset":          " ",
+            "portable":         " ",
+            "hifi":             "󰴸 ",
+            "car":              " ",
+            "default":          [" ", " ", "  "],
+            "headphone-muted":  "<span foreground='#E95678'>󰝟</span> ",
+            "hands-free-muted": "<span foreground='#E95678'>󰝟</span> ",
+            "headset-muted":    "<span foreground='#E95678'>󰝟</span> ",
+            "portable-muted":   "<span foreground='#E95678'>󰝟</span> ",
+            "hifi-muted":       "<span foreground='#E95678'>󰝟</span> ",
+            "car-muted":        "<span foreground='#E95678'>󰝟</span> ",
+            "default-muted":    "<span foreground='#E95678'>󰝟</span> "
         },
-      "tooltip":    true,
-      "on-click":   "pavucontrol | pavucontrol-qt"
+        "tooltip-format":   "{icon} {node_name}\nVolume: {volume}%",
+        "scroll-step":      5.0,
+        "max-volume":       100.0,
+        "on-click":         "${TERMINAL:-kitty} --class waybar-audio -e wiremix",
+        "on-click-right":   "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
+    },
+
+    "wireplumber#source": {
+        "node-type":        "Audio/Source",
+        "format":           "{icon}",
+        "format-icons": {
+            "default":          "󰍬",
+            "default-muted":    "<span foreground='#E95678'>󰍭</span>"
+        },
+        "tooltip-format":   "{icon}  {node_name}\nInput: {volume}%",
+        "scroll-step":      5.0,
+        "max-volume":       100.0,
+        "on-click":         "${TERMINAL:-kitty} --class waybar-audio -e wiremix",
+        "on-click-right":   "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"
     },
 
     "battery": {
