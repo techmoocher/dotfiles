@@ -1,0 +1,5 @@
+{
+    "cpu": {
+        "tooltip-format": "CPU 󰬺\t<tt>{usage0:>3}%</tt>\nCPU 󰬻\t<tt>{usage1:>3}%</tt>\nCPU 󰬼\t<tt>{usage2:>3}%</tt>\nCPU 󰬽\t<tt>{usage3:>3}%</tt>"
+    }
+}
