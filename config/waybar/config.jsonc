@@ -1,7 +1,7 @@
 {
     "layer":    "top",
     "position": "top",
-    "height":   46,
+    "height":   51,
     "include":  "~/.config/waybar/cpu/$(nproc --all).jsonc",
 
     "modules-left": [
@@ -18,8 +18,7 @@
     ],
 
     "modules-right": [
-        "network",
-        "bluetooth",
+        "group/connectivity",
         "group/cpu-memory",
         "group/audio",
         "battery",
@@ -111,35 +110,47 @@
     },
 
     // RIGHT
+    "group/connectivity": {
+        "orientation":  "horizontal",
+        "modules":      ["network", "bluetooth"]
+    },
+
     "network": {
-        "interval":     30,
+        "interval":     5,
         "max-length":   5,
         "family":       "ipv4",
         "format":       "{icon}",
-        "on-click":     "kitty --class netmenu --title netmenu -e nmtui",
-        "tooltip-format-wifi":          "   {essid} ({ifname}) - {signalStrength}%\n   {ipaddr} ({netmask})\n   {bandwidthDownBytes}\t   {bandwidthUpBytes}",
-        "tooltip-format-ethernet":      "󰈀   {essid} ({ifname}) - {signalStrength}%\n   {ipaddr} ({netmask})\n   {bandwidthDownBytes}\t   {bandwidthUpBytes}",
-        "tooltip-format-disabled":      "󱚵   Disabled",
-        "tooltip-format-disconnected":  "󰖪   Disconnected",
+        "on-click":     "${TERMINAL:-kitty} --class waybar-network -e nmtui",
+        "tooltip-format-wifi":          "<span foreground='#FFB6C1'><b>󰖩     {essid}</b></span>  -  {ifname}\n<tt>󰣺  Signal      [{signalStrength}%] [{signaldBm} dBm] [{frequency} GHz]\n󰩟  Address     {ipaddr}/{cidr}\n󰑩  Gateway     {gwaddr}\n󰓅  Throughput  󰁅 {bandwidthDownBytes:>}  󰁝 {bandwidthUpBytes:>}\n󰌷  Link rate   󰁅 {rxBitrate:>}  󰁝 {txBitrate:>}</tt>",
+        "tooltip-format-ethernet":      "<span foreground='#FFB6C1'><b>󰈀     Ethernet</b></span>  -  {ifname}\n<tt>󰩟  Address     {ipaddr}/{cidr}\n󰑩  Gateway     {gwaddr}\n󰓅  Throughput  󰁅 {bandwidthDownBytes:>}  󰁝 {bandwidthUpBytes:>}\n󰌷  Link speed  {linkSpeed}</tt>",
+        "tooltip-format-linked":        "<span foreground='#817C9C'><b>  Linked</b></span>  -  {ifname}\nNo IP address assigned.",
+        "tooltip-format-disconnected":  "<span foreground='#E95678'><b>󰤮     Disconnected</b></span>\nNo active network connection.",
+        "tooltip-format-disabled":      "<span foreground='#E95678'><b>󰖪     Disabled</b></span>\nWireless radio blocked.",
         "format-icons": {
-            "disconnected": " 󰤭  ",
-            "ethernet":     " 󰈀  ",
-            "disabled":     " 󰤫  ",
-            "linked":       "   ",
-            "wifi":         [" 󰤯  ", " 󰤟  ", " 󰤢  ", " 󰤥  ", " 󰤨  "]
+            "disconnected": " 󰤮 ",
+            "ethernet":     " 󰈀 ",
+            "disabled":     " 󰖪 ",
+            "linked":       "",
+            "wifi":         [" 󰤯 ", " 󰤟 ", " 󰤢 ", " 󰤥 ", " 󰤨 "]
         }
     },
 
     "bluetooth": {
-        "max-length":       5,
-        "justify":          "center",
-        "format":           " 󰂯 ",
-        "format-disabled":  " 󰂲 ",
-        "format-connected": " 󰂯 ",
-        "on-click":         "blueman-manager",
-        "tooltip-format":                               "   {controller_alias}\t{controller_address}\n   {num_connections} connections\n{device_enumerate}",
-        "tooltip-format-enumerate-connected":           "󰂯   {device_alias}\t{device_address}",
-        "tooltip-format-enumerate-connected-battery":   "󰥉   {device_alias}\t{device_battery_percentage}%"
+        "max-length":           5,
+        "justify":              "center",
+        "format":               " 󰂯 ",
+        "format-connected":     " 󰂱 ",
+        "format-off":           " 󰂲 ",
+        "format-disabled":      " 󰂲 ",
+        "format-no-controller": " 󰂲 ",
+        "on-click":             "${TERMINAL:-kitty} --class waybar-bluetooth -e bluetui",
+        "tooltip-format":                               "<span foreground='#FFB6C1'><b>󰂯  Bluetooth</b></span>\nNo devices connected",
+        "tooltip-format-connected":                     "<span foreground='#FFB6C1'><b>󰂯  Bluetooth</b></span>\n<tt>󰂱  Connected  {num_connections}</tt>\n{device_enumerate}",
+        "tooltip-format-off":                           "<span foreground='#E95678'><b>󰂲  Bluetooth</b></span>\nPowered off",
+        "tooltip-format-disabled":                      "<span foreground='#E95678'><b>󰂲  Bluetooth</b></span>\nBlocked by rfkill",
+        "tooltip-format-no-controller":                 "<span foreground='#E95678'><b>󰂲  Bluetooth</b></span>\nNo controller found",
+        "tooltip-format-enumerate-connected":           "<tt>󰂯  {device_alias}</tt>",
+        "tooltip-format-enumerate-connected-battery":   "<tt>󰥉  {device_alias:<16} {device_battery_percentage:>3}%</tt>"
     },
 
     "group/cpu-memory": {
@@ -215,7 +226,7 @@
         "node-type":        "Audio/Source",
         "format":           "{icon}",
         "format-icons": {
-            "default":          "󰍬",
+            "default":          " 󰍬 ",
             "default-muted":    "<span foreground='#E95678'>󰍭</span>"
         },
         "tooltip-format":   "{icon}  {node_name}\nInput: {volume}%",

@@ -1,3 +1,11 @@
+@define-color fg        #FFFFFF;
+@define-color negative  #E95678;
+@define-color inactive  #817C9C;
+@define-color accent    #FFB6C1;
+@define-color highlight #FFD3DB;
+@define-color bg        #191724;
+@define-color bg_hover  #322B42;
+
 * {
     border:           none;
     border-radius:    0;
@@ -8,7 +16,7 @@
 
 window#waybar {
     background:       transparent;
-    color:            #ffffff;
+    color:            @fg;
 }
 
 #window,
@@ -18,31 +26,28 @@ window#waybar {
 #clock,
 #cpu-memory,
 #audio,
+#connectivity,
 #backlight,
 #battery,
-#network,
-#bluetooth,
 #custom-power,
 #custom-arch {
-    background:         rgba(25, 23, 36, 0.85);
+    background:         alpha(@bg, 0.85);
     padding:            6px 12px;
     margin:             4px 5px;
     border-radius:      999px;
-    border:             1px solid rgba(255, 255, 255, 0.08);
+    border:             1px solid alpha(@fg, 0.08);
     transition:         background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 #custom-arch,
 #window {
     font-size:          18px;
-    background-color:   #FFB6C1;
-    color:              #191724;
+    background-color:   @accent;
+    color:              @bg;
     padding:            6px 14px;
 }
 
-#workspaces,
-#network,
-#bluetooth {
+#workspaces {
     margin-right:       2px;
 }
 
@@ -52,73 +57,89 @@ window#waybar {
 }
 
 #workspaces button {
-    color:              #817c9c;
+    color:              @inactive;
     padding:            0 6px;
     font-size:          20px;
 }
 #workspaces button.active {
-    color:              #FFB6C1;
+    color:              @accent;
 }
 #workspaces button:hover {
-    box-shadow:         0 0 6px 2px rgba(255, 182, 193, 0.4);
+    box-shadow:         0 0 6px 2px alpha(@accent, 0.4);
     border-radius:      20px;
 }
 #workspaces button.active:hover {
-    background:         #FFB6C1;
-    color:              #191724;
-}
-
-#network,
-#bluetooth {
-    padding:            6px 10px;
+    background:         @accent;
+    color:              @bg;
 }
 
 #clock {
     font-weight:        bold;
-    color:              #FFB6C1;
+    color:              @accent;
 }
 
 #backlight,
-#battery,
-#network {
+#battery {
     padding-right:    10px;
 }
 
 #cpu-memory,
-#audio {
+#audio,
+#connectivity {
     padding:            0;
 }
 #cpu,
 #memory,
 #wireplumber.sink,
-#wireplumber.source {
+#wireplumber.source,
+#network,
+#bluetooth {
     padding:            6px 10px;
     transition:         color 0.2s ease, background-color 0.2s ease;
 }
 #cpu,
-#wireplumber.sink {
+#wireplumber.sink,
+#network {
     padding-left:       12px;
 }
+#bluetooth {
+    padding-right:      12px;
+}
 #memory,
-#wireplumber.source {
-    background-image:   linear-gradient(rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.2));
+#wireplumber.source,
+#bluetooth {
+    background-image:   linear-gradient(alpha(@fg, 0.2), alpha(@fg, 0.2));
     background-size:    1px 55%;
     background-position: left center;
     background-repeat:  no-repeat;
 }
 #cpu:hover,
 #memory:hover {
-    color:              #FFD3DB;
+    color:              @highlight;
 }
 
 #wireplumber.sink:hover,
-#wireplumber.source:hover {
-    background-color:   rgba(255, 255, 255, 0.06);
+#wireplumber.source:hover,
+#network:hover,
+#bluetooth:hover {
+    background-color:   alpha(@fg, 0.06);
     border-radius:      999px;
 }
 
+#network.disconnected,
+#network.disabled,
+#bluetooth.off,
+#bluetooth.disabled,
+#bluetooth.no-controller {
+    color:              @negative;
+}
+#network.linked,
+#bluetooth.on {
+    color:              @inactive;
+}
+
 #custom-power {
-    color:            #E95678;
+    color:            @negative;
     font-size:        16px;
     padding:          6px 16px;
 }
@@ -128,34 +149,33 @@ box:hover > #custom-weather,
 #clock:hover,
 #cpu-memory:hover,
 #audio:hover,
+#connectivity:hover,
 #backlight:hover,
-#battery:hover,
-#network:hover,
-#bluetooth:hover {
-    background:     rgb(50, 43, 66);
-    border-color:   rgba(255, 182, 193, 0.75);
-    box-shadow:     0 0 6px 1px rgba(255, 182, 193, 0.35);
+#battery:hover {
+    background:     @bg_hover;
+    border-color:   alpha(@accent, 0.75);
+    box-shadow:     0 0 6px 1px alpha(@accent, 0.35);
 }
 
 box:hover > #custom-arch,
 #window:hover {
-    background-color: #FFD3DB;
-    border-color:     rgba(25, 23, 36, 0.6);
-    box-shadow:       0 0 6px 1px rgba(255, 182, 193, 0.5);
+    background-color: @highlight;
+    border-color:     alpha(@bg, 0.6);
+    box-shadow:       0 0 6px 1px alpha(@accent, 0.5);
 }
 
 box:hover > #custom-power {
-    background:     rgb(50, 43, 66);
-    border-color:   rgba(233, 86, 120, 0.8);
-    box-shadow:     0 0 6px 1px rgba(233, 86, 120, 0.4);
+    background:     @bg_hover;
+    border-color:   alpha(@negative, 0.8);
+    box-shadow:     0 0 6px 1px alpha(@negative, 0.4);
 }
 
 tooltip {
-    background:     rgba(25, 23, 36, 0.9);
+    background:     alpha(@bg, 0.9);
     border-radius:  12px;
-    border:         1px solid rgba(255, 182, 193, 0.25);
+    border:         1px solid alpha(@accent, 0.25);
     padding:        6px 10px;
-    color:          #ffffff;
+    color:          @fg;
     font-size:      14px;
 }
 
