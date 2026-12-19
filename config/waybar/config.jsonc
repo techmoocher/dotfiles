@@ -21,6 +21,7 @@
         "group/connectivity",
         "group/cpu-memory",
         "group/audio",
+        "custom/power-profile",
         "battery",
         "custom/power"
     ],
@@ -239,6 +240,16 @@
         "on-click-right":   "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"
     },
 
+    "custom/power-profile": {
+        "exec":           "python3 $HOME/.config/waybar/scripts/power-ctl.py",
+        "return-type":    "json",
+        "format":         "{}",
+        "interval":       10,
+        "signal":         9,
+        "exec-on-event":  false,
+        "on-click":       "python3 $HOME/.config/waybar/scripts/power-ctl.py toggle"
+    },
+
     "battery": {
         "states": {
             "warning":  30,
@@ -250,15 +261,8 @@
             "on-charging-100":          "notify-send -u normal '󰂄 Fully Charged!'"
         },
         "interval":     10,
-        "max-length":   8,
-        "format":       "{icon} {capacity}%",
-        "format-icons": {
-            "charging": " ",
-            "plugged":  "󰂄 ",
-            "default":  ["󰂃 ", "󰁻 ", "󰁼 ", "󰁽 ", "󰁾 ", "󰁿 ", "󰂀 ", "󰂁 ", "󰂂 ", "󰁹 "]
-        },
-        "format-time":  "{H} hrs, {m} mins",
-        "on-click":     "${TERMINAL:-kitty} --class waybar-battery -e btm --expanded --default_widget_type battery"
+        "format":       "",
+        "tooltip":      false
     },
 
     "custom/power": {

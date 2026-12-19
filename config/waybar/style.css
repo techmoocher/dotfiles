@@ -1,5 +1,6 @@
 @define-color fg        #FFFFFF;
 @define-color negative  #E95678;
+@define-color warning   #F6C177;
 @define-color inactive  #817C9C;
 @define-color accent    #FFB6C1;
 @define-color highlight #FFD3DB;
@@ -28,7 +29,7 @@ window#waybar {
 #audio,
 #connectivity,
 #backlight,
-#battery,
+#custom-power-profile,
 #custom-power,
 #custom-arch {
     background:         alpha(@bg, 0.85);
@@ -79,7 +80,7 @@ window#waybar {
 }
 
 #backlight,
-#battery {
+#custom-power-profile {
     padding-right:    10px;
 }
 
@@ -153,7 +154,7 @@ box:hover > #custom-weather,
 #audio:hover,
 #connectivity:hover,
 #backlight:hover,
-#battery:hover {
+#custom-power-profile:hover {
     background:     @bg_hover;
     border-color:   alpha(@accent, 0.75);
     box-shadow:     0 0 6px 1px alpha(@accent, 0.35);

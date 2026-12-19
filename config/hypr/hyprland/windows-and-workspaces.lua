@@ -13,7 +13,6 @@ local floating = {
     -- { class = "sys-info",    size = "1100 700" },
     -- { class = "netmenu",     size = "700 500"  },
     -- { class = "sys-monitor", size = "1200 750" },
-    { class = "waybar-battery",   size = "(monitor_w*0.5) (monitor_h*0.5)" },
     { class = "waybar-audio",     size = "(monitor_w*0.6) (monitor_h*0.6)" },
     { class = "waybar-network",   size = "(monitor_w*0.6) (monitor_h*0.8)" },
     { class = "waybar-bluetooth", size = "(monitor_w*0.6) (monitor_h*0.8)" },
