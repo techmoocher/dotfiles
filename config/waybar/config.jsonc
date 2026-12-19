@@ -123,14 +123,14 @@
         "on-click":     "${TERMINAL:-kitty} --class waybar-network -e nmtui",
         "tooltip-format-wifi":          "<span foreground='#FFB6C1'><b>󰖩     {essid}</b></span>  -  {ifname}\n<tt>󰣺  Signal      [{signalStrength}%] [{signaldBm} dBm] [{frequency} GHz]\n󰩟  Address     {ipaddr}/{cidr}\n󰑩  Gateway     {gwaddr}\n󰓅  Throughput  󰁅 {bandwidthDownBytes:>}  󰁝 {bandwidthUpBytes:>}\n󰌷  Link rate   󰁅 {rxBitrate:>}  󰁝 {txBitrate:>}</tt>",
         "tooltip-format-ethernet":      "<span foreground='#FFB6C1'><b>󰈀     Ethernet</b></span>  -  {ifname}\n<tt>󰩟  Address     {ipaddr}/{cidr}\n󰑩  Gateway     {gwaddr}\n󰓅  Throughput  󰁅 {bandwidthDownBytes:>}  󰁝 {bandwidthUpBytes:>}\n󰌷  Link speed  {linkSpeed}</tt>",
-        "tooltip-format-linked":        "<span foreground='#817C9C'><b>  Linked</b></span>  -  {ifname}\nNo IP address assigned.",
+        "tooltip-format-linked":        "<span foreground='#817C9C'><b>  Linked</b></span>  -  {ifname}\nNo IP address assigned.",
         "tooltip-format-disconnected":  "<span foreground='#E95678'><b>󰤮     Disconnected</b></span>\nNo active network connection.",
         "tooltip-format-disabled":      "<span foreground='#E95678'><b>󰖪     Disabled</b></span>\nWireless radio blocked.",
         "format-icons": {
             "disconnected": " 󰤮 ",
             "ethernet":     " 󰈀 ",
             "disabled":     " 󰖪 ",
-            "linked":       "",
+            "linked":       "  ",
             "wifi":         [" 󰤯 ", " 󰤟 ", " 󰤢 ", " 󰤥 ", " 󰤨 "]
         }
     },
