@@ -80,6 +80,7 @@
         "tooltip":      true,
         "interval":     1800,
         "signal":       8,
+        "exec-on-event": false,
         "on-click":     "pkill -RTMIN+8 -x waybar"
     },
 

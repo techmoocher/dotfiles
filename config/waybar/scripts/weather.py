@@ -4,6 +4,7 @@ import json
 import math
 import os
 import sys
+import tempfile
 import time
 import urllib.parse
 import urllib.request
@@ -54,9 +55,13 @@ US_STATES = {
 
 def read_override():
     try:
-        return LOCATION_FILE.read_text(encoding="utf-8").strip() or None
-    except OSError:
+        text = LOCATION_FILE.read_text(encoding="utf-8")
+    except (OSError, ValueError):
         return None
+    location = next((line.strip() for line in text.splitlines() if line.strip()), "")
+    if not location or len(location) > 100 or not location.isprintable():
+        return None
+    return location
 
 
 def cache_key(override):
@@ -64,7 +69,7 @@ def cache_key(override):
 
 
 def fetch(override):
-    path = urllib.parse.quote(override) if override else ""
+    path = urllib.parse.quote(override, safe="") if override else ""
     request = urllib.request.Request(
         f"{BASE_URL}{path}?format=j2",
         headers={"User-Agent": "curl/8 (waybar-weather)", "Accept": "application/json"},
@@ -111,21 +116,32 @@ def parse(payload):
 def load_cache(key):
     try:
         cached = json.loads(CACHE_FILE.read_text(encoding="utf-8"))
-        if cached.get("key") == key and isinstance(cached.get("reading"), dict):
-            return cached
     except (OSError, ValueError):
-        pass
+        return None
+    if (
+        isinstance(cached, dict)
+        and cached.get("key") == key
+        and isinstance(cached.get("reading"), dict)
+        and isinstance(cached.get("fetched"), (int, float))
+    ):
+        return cached
     return None
 
 
 def save_cache(key, reading, fetched):
+    tmp = None
     try:
         CACHE_FILE.parent.mkdir(parents=True, exist_ok=True)
-        tmp = CACHE_FILE.with_suffix(".tmp")
-        tmp.write_text(json.dumps({"key": key, "fetched": fetched, "reading": reading}), encoding="utf-8")
+        fd, tmp = tempfile.mkstemp(dir=CACHE_FILE.parent, prefix=".weather-", suffix=".tmp")
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            json.dump({"key": key, "fetched": fetched, "reading": reading}, handle)
         os.replace(tmp, CACHE_FILE)
     except OSError:
-        pass
+        if tmp:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
 
 
 def fahrenheit(celsius):
