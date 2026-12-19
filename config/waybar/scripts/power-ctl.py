@@ -189,7 +189,7 @@ def upower_battery():
         "time": int(display.get("TimeToFull" if state == "charging" else "TimeToEmpty") or 0),
         "full": full,
         "design": design,
-        "cycles": int(main.get("ChargeCycles") or -1),
+        "cycles": cycles if type(cycles := main.get("ChargeCycles")) is int and cycles >= 0 else -1,
     }
 
 
@@ -214,7 +214,7 @@ def sysfs_battery():
 
     for node in nodes:
         kind = read(node / "type")
-        if kind == "Battery" and (read(node / "scope") or "").lower() != "device":
+        if kind == "Battery" and (read(node / "scope") or "").lower() != "device" and read_int(node / "present") != 0:
             batteries.append(node)
         elif kind == "Mains" and adapter is None:
             adapter = node
@@ -231,7 +231,9 @@ def sysfs_battery():
 
     if percent is None:
         levels = [lvl for lvl in (read_int(b / "capacity") for b in batteries) if lvl is not None]
-        percent = sum(levels) / len(levels) if levels else 0
+        if not levels:
+            return None
+        percent = sum(levels) / len(levels)
 
     percent = min(100, math.floor(percent + 0.5))
     status = min((read(b / "status") or "Unknown" for b in batteries), key=lambda s: SYSFS_RANK.get(s, 4))
@@ -324,7 +326,7 @@ def render():
         health = math.floor(battery["full"] * 1000 / battery["design"]) / 10
         value = f"{health:.1f}% ({battery['full']:.2f} / {battery['design']:.2f} Wh)"
         rows.append(("Health", value))
-    if battery["cycles"] > 0:
+    if battery["cycles"] >= 0:
         rows.append(("Cycle count", f"{battery['cycles']} cycles"))
 
     badge = PROFILE_ICONS.get(active)
@@ -338,12 +340,12 @@ def render():
 def set_profile(bus, target):
     name, path = bus
     try:
-        subprocess.run(
+        return subprocess.run(
             ["busctl", "--system", "set-property", name, path, name, "ActiveProfile", "s", target],
             capture_output=True, timeout=5,
-        )
+        ).returncode == 0
     except (OSError, subprocess.SubprocessError):
-        pass
+        return False
 
 
 def toggle():
@@ -351,11 +353,12 @@ def toggle():
     remember(active)
     target = next_profile(active, available, last_extreme())
     if bus and target and target != active:
-        set_profile(bus, target)
-        deadline = time.monotonic() + 5
-        while profiles()[0] != target and time.monotonic() < deadline:
-            time.sleep(0.1)
-        remember(target)
+        if set_profile(bus, target):
+            deadline = time.monotonic() + 5
+            while (current := profiles()[0]) != target and time.monotonic() < deadline:
+                time.sleep(0.1)
+            if current == target:
+                remember(target)
     try:
         subprocess.run(["pkill", f"-RTMIN+{SIGNAL}", "-x", "waybar"], check=False)
     except OSError:
