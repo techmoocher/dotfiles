@@ -18,6 +18,7 @@ nvim/
     │   ├── keymaps.lua         # paragraph moves, file-tab keys
     │   ├── autocmds.lua        # Python indent workaround, buffers setup
     │   ├── buffers.lua         # 5 visible tab slots, navigation, safe close
+    │   ├── matchparen.lua      # bracket matching inside strings/comments under Treesitter
     │   ├── tabline.lua         # native file-tab bar rendering
     │   └── lazy.lua            # lazy.nvim bootstrap + setup
     └── plugins/
@@ -336,6 +337,12 @@ File tabs: `<leader>1`–`<leader>5`, `[b` / `]b`, `<leader>bd`; see §2e. Switc
 - `c` is listed despite being bundled: nvim-treesitter's cpp queries inherit its own c queries.
 - `require("nvim-treesitter").install(parsers)` runs at startup. It is asynchronous and installs only **missing** parsers (no network and ~2 ms when everything is present).
 - **Indentation** is not Treesitter-based (upstream marks it experimental). Languages use Neovim's runtime indent scripts (`python#GetIndent`, `cindent`, `GetJavaIndent`, …).
+- **Bracket matching** (`lua/config/matchparen.lua`, loaded from `init.lua`): fixes an upstream bug in Neovim 0.12's built-in matchparen (`nvim.matchparen`).
+  - **The bug:** matchparen skips brackets inside strings and comments. With regex syntax it stops skipping when the bracket under the cursor is itself in a string or comment, but its Treesitter branch never does. So under Treesitter, brackets in strings and comments matched the wrong bracket outside or nothing (e.g. in `rows = [("Status", f"{percent}% ({profile_name(active)})")]` both `)` around the closing quote matched the tuple's `(`).
+  - **Also:** matchparen only uses its regex branch when `'syntax'` is literally `on`, while Neovim's docs (and the Python workaround in §5) set `ON`. So Python buffers took the Treesitter branch despite having regex syntax.
+  - **The fix:** wraps `highlight_matching_pair`. When the bracket (under the cursor, or before it in Insert mode) has a string/comment-like Treesitter capture (`string`, `character`, `singlequote`, `escape`, `symbol`, `comment`), it runs the original with `g:syntax_on` briefly unset, which disables skipping. That's exactly what the regex branch does. Otherwise the original runs unchanged.
+  - Verified identical to regex-syntax matching, bracket for bracket, in Python (including f-strings), C, C++, Rust, Go, Java and Bash. Indentation, autopairs and the `MatchParen` colour are unaffected.
+  - Relies on `nvim.matchparen` internals (the module table and `g:syntax_on` check). Remove the file once upstream fixes the Treesitter branch; if a Neovim update renames that module, the fix silently switches off (guarded `require`).
 
 ## 8. External requirements
 
@@ -397,4 +404,5 @@ Neovim ≥ 0.12, `git`, `curl`, `tar`, `tree-sitter` CLI ≥ 0.26.1 (package man
   - the picker's other keys (`ctrl-v`, `ctrl-s`, `ctrl-t`, `alt-q`) keep their upstream meaning and open the file without comparing;
   - the "already comparing" check is per tabpage, and `'diff'` is window-local: opening another buffer in a diff window (`:e`, the switcher) adds it to the comparison, as in plain Neovim;
   - `:diffoff!` ends diff mode but leaves both windows; close one with `<C-w>c` or `:only`.
+- **Bracket matching:** like regex-syntax matchparen, an unbalanced bracket inside a string (`"a)"`) searches past the string's edge; `config/matchparen.lua` depends on Neovim internals (see §7).
 - **No LSP, completion or terminal management yet** (later phases).
