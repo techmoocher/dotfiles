@@ -134,7 +134,9 @@ window#waybar {
     color:              @negative;
 }
 #network.linked,
-#bluetooth.on {
+#bluetooth.on,
+#custom-weather.stale,
+#custom-weather.unavailable {
     color:              @inactive;
 }
 

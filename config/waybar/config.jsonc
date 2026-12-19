@@ -74,11 +74,13 @@
 
     "custom/weather": {
         "justify":      "center",
-        "exec":         "curl -4 -s 'wttr.in/?format=%c+%t&m'",
-        "return-type":  "",
+        "exec":         "python3 $HOME/.config/waybar/scripts/weather.py",
+        "return-type":  "json",
         "format":       "{}",
         "tooltip":      true,
-        "interval":     3600
+        "interval":     1800,
+        "signal":       8,
+        "on-click":     "pkill -RTMIN+8 -x waybar"
     },
 
     "tray": {
