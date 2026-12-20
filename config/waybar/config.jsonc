@@ -129,7 +129,7 @@
         "max-length":   5,
         "family":       "ipv4",
         "format":       "{icon}",
-        "on-click":     "${TERMINAL:-kitty} --class waybar-network -e nmtui",
+        "on-click":     "command -v nmtui >/dev/null || { notify-send -u normal 'Network' 'nmtui is not installed'; exit 1; }; ${TERMINAL:-kitty} --class waybar-network -e nmtui || notify-send -u normal 'Network' \"Failed to launch nmtui in ${TERMINAL:-kitty}\"",
         "tooltip-format-wifi":          "<span foreground='#FFB6C1'><b>󰖩     {essid}</b></span>  -  {ifname}\n\n<tt>󰣺  Signal      [{signalStrength}%] [{signaldBm} dBm] [{frequency} GHz]\n󰩟  Address     {ipaddr}/{cidr}\n󰑩  Gateway     {gwaddr}\n󰓅  Throughput  󰁅 {bandwidthDownBytes:>}  󰁝 {bandwidthUpBytes:>}\n󰌷  Link rate   󰁅 {rxBitrate:>}  󰁝 {txBitrate:>}</tt>",
         "tooltip-format-ethernet":      "<span foreground='#FFB6C1'><b>󰈀     Ethernet</b></span>  -  {ifname}\n\n<tt>󰩟  Address     {ipaddr}/{cidr}\n󰑩  Gateway     {gwaddr}\n󰓅  Throughput  󰁅 {bandwidthDownBytes:>}  󰁝 {bandwidthUpBytes:>}\n󰌷  Link speed  {linkSpeed}</tt>",
         "tooltip-format-linked":        "<span foreground='#817C9C'><b>  Linked</b></span>  -  {ifname}\n\nNo IP address assigned.",
@@ -152,7 +152,7 @@
         "format-off":           " 󰂲 ",
         "format-disabled":      " 󰂲 ",
         "format-no-controller": " 󰂲 ",
-        "on-click":             "${TERMINAL:-kitty} --class waybar-bluetooth -e bluetui",
+        "on-click":             "command -v bluetui >/dev/null || { notify-send -u normal 'Bluetooth' 'bluetui is not installed'; exit 1; }; ${TERMINAL:-kitty} --class waybar-bluetooth -e bluetui || notify-send -u normal 'Bluetooth' \"Failed to launch bluetui in ${TERMINAL:-kitty}\"",
         "tooltip-format":                               "<span foreground='#FFB6C1'><b>󰂯  Bluetooth</b></span>\n\nNo devices connected",
         "tooltip-format-connected":                     "<span foreground='#FFB6C1'><b>󰂯  Bluetooth</b></span>\n\n<tt>󰂱  Connected  {num_connections}</tt>\n{device_enumerate}",
         "tooltip-format-off":                           "<span foreground='#E95678'><b>󰂲  Bluetooth</b></span>\n\nPowered off",
@@ -227,7 +227,7 @@
         "tooltip-format":   "<span foreground='#FFB6C1'><b>{icon}  {node_name}</b></span>  [{volume}%]",
         "scroll-step":      5.0,
         "max-volume":       100.0,
-        "on-click":         "${TERMINAL:-kitty} --class waybar-audio -e wiremix",
+        "on-click":         "command -v wiremix >/dev/null || { notify-send -u normal 'Audio' 'wiremix is not installed'; exit 1; }; ${TERMINAL:-kitty} --class waybar-audio -e wiremix || notify-send -u normal 'Audio' \"Failed to launch wiremix in ${TERMINAL:-kitty}\"",
         "on-click-right":   "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
     },
 
@@ -241,7 +241,7 @@
         "tooltip-format":   "<span foreground='#FFB6C1'><b>{icon}  {node_name}</b></span>  [{volume}%]",
         "scroll-step":      5.0,
         "max-volume":       100.0,
-        "on-click":         "${TERMINAL:-kitty} --class waybar-audio -e wiremix",
+        "on-click":         "command -v wiremix >/dev/null || { notify-send -u normal 'Audio' 'wiremix is not installed'; exit 1; }; ${TERMINAL:-kitty} --class waybar-audio -e wiremix || notify-send -u normal 'Audio' \"Failed to launch wiremix in ${TERMINAL:-kitty}\"",
         "on-click-right":   "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"
     },
 
@@ -272,7 +272,7 @@
 
     "custom/power": {
         "format":         "",
-        "on-click":       "wlogout",
+        "on-click":       "wlogout || notify-send -u normal 'Power menu' 'wlogout failed to start'",
         "tooltip-format": "Power Menu"
     }
 }

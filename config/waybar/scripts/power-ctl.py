@@ -432,17 +432,29 @@ def set_profile(bus, target):
         return False
 
 
+def notify(message):
+    try:
+        subprocess.run(["notify-send", "-u", "normal", "Power profile", message], check=False, timeout=5)
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+
 def toggle():
     active, available, bus = profiles()
     remember(active)
     target = next_profile(active, available, last_extreme())
     if bus and target and target != active:
+        name = NAMES.get(target, target)
         if set_profile(bus, target):
             deadline = time.monotonic() + 5
             while (current := profiles()[0]) != target and time.monotonic() < deadline:
                 time.sleep(0.1)
             if current == target:
                 remember(target)
+            else:
+                notify(f"Switch to {name} was not confirmed")
+        else:
+            notify(f"Failed to switch to {name}")
     try:
         subprocess.run(["pkill", f"-RTMIN+{SIGNAL}", "-x", "waybar"], check=False)
     except OSError:
