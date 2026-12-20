@@ -1,6 +1,6 @@
 # Neovim Config — Summary
 
-> Snapshot: 2026-12-17 (Phase 2.4: command palette and file comparison) · Neovim **v0.12.6** · lazy.nvim · 10 plugins
+> Snapshot: 2026-12-19 (Phase 2.4: command palette and file comparison; matchparen fix) · Neovim **v0.13.0** (Arch `neovim 0.13.0-1`) · lazy.nvim · 10 plugins
 > Live config: `~/.config/nvim` · Repo snapshot: `~/workspace/dotfiles/config/nvim`
 
 ## 1. Layout
@@ -337,16 +337,16 @@ File tabs: `<leader>1`–`<leader>5`, `[b` / `]b`, `<leader>bd`; see §2e. Switc
 - `c` is listed despite being bundled: nvim-treesitter's cpp queries inherit its own c queries.
 - `require("nvim-treesitter").install(parsers)` runs at startup. It is asynchronous and installs only **missing** parsers (no network and ~2 ms when everything is present).
 - **Indentation** is not Treesitter-based (upstream marks it experimental). Languages use Neovim's runtime indent scripts (`python#GetIndent`, `cindent`, `GetJavaIndent`, …).
-- **Bracket matching** (`lua/config/matchparen.lua`, loaded from `init.lua`): fixes an upstream bug in Neovim 0.12's built-in matchparen (`nvim.matchparen`).
+- **Bracket matching** (`lua/config/matchparen.lua`, loaded from `init.lua`): fixes an upstream bug in the built-in matchparen (`nvim.matchparen`, the Lua rewrite that shipped in Neovim 0.13.0). Upstream fix pending: neovim/neovim#42478.
   - **The bug:** matchparen skips brackets inside strings and comments. With regex syntax it stops skipping when the bracket under the cursor is itself in a string or comment, but its Treesitter branch never does. So under Treesitter, brackets in strings and comments matched the wrong bracket outside or nothing (e.g. in `rows = [("Status", f"{percent}% ({profile_name(active)})")]` both `)` around the closing quote matched the tuple's `(`).
   - **Also:** matchparen only uses its regex branch when `'syntax'` is literally `on`, while Neovim's docs (and the Python workaround in §5) set `ON`. So Python buffers took the Treesitter branch despite having regex syntax.
-  - **The fix:** wraps `highlight_matching_pair`. When the bracket (under the cursor, or before it in Insert mode) has a string/comment-like Treesitter capture (`string`, `character`, `singlequote`, `escape`, `symbol`, `comment`), it runs the original with `g:syntax_on` briefly unset, which disables skipping. That's exactly what the regex branch does. Otherwise the original runs unchanged.
-  - Verified identical to regex-syntax matching, bracket for bracket, in Python (including f-strings), C, C++, Rust, Go, Java and Bash. Indentation, autopairs and the `MatchParen` colour are unaffected.
-  - Relies on `nvim.matchparen` internals (the module table and `g:syntax_on` check). Remove the file once upstream fixes the Treesitter branch; if a Neovim update renames that module, the fix silently switches off (guarded `require`).
+  - **The fix:** wraps `highlight_matching_pair`. Only when the cursor is on a `'matchpairs'` character (or, in Insert mode, just after one; multibyte pairs such as `«:»` included) does it query Treesitter captures at that bracket with `vim.treesitter.get_captures()` (0.13's replacement for the deprecated `get_captures_at_pos()`). If the bracket has a string/comment-like capture (`string`, `character`, `singlequote`, `escape`, `symbol`, `comment`), it runs the original with `g:syntax_on` briefly unset, which disables skipping. That's exactly what the regex branch does. Otherwise the original runs unchanged.
+  - Verified on v0.13.0's runtime: identical to regex-syntax matching, bracket for bracket, in Python (including f-strings), C, C++, Rust, Go, Java and Bash, and for multibyte pairs; correct in Insert mode. Capture queries run only on bracket positions (12 of 59 cursor positions on the reproduction line). Indentation, autopairs and the `MatchParen` colour are unaffected.
+  - Relies on `nvim.matchparen` internals (the module table and `g:syntax_on` check). Remove the file once upstream fixes the Treesitter branch; if a Neovim update renames that module, or drops `highlight_matching_pair`, the fix silently switches off (guarded load). On Neovim < 0.13 there is no `nvim.matchparen`, so it does nothing.
 
 ## 8. External requirements
 
-Neovim ≥ 0.12, `git`, `curl`, `tar`, `tree-sitter` CLI ≥ 0.26.1 (package manager, not npm), a C compiler (gcc), `wl-copy`/`wl-paste` for the clipboard. For fzf-lua: `fzf` > 0.36 (0.75.0 installed), `fd` (10.5.2) and `ripgrep` (16.0.0); no `bat` needed (built-in previewer). A Nerd Font is assumed (statusline, icons).
+Neovim ≥ 0.12 (0.13.0 installed; the matchparen fix in §7 needs 0.13), `git`, `curl`, `tar`, `tree-sitter` CLI ≥ 0.26.1 (package manager, not npm), a C compiler (gcc), `wl-copy`/`wl-paste` for the clipboard. For fzf-lua: `fzf` > 0.36 (0.75.0 installed), `fd` (10.5.2) and `ripgrep` (16.0.0); no `bat` needed (built-in previewer). A Nerd Font is assumed (statusline, icons).
 
 ## 9. Maintenance
 
