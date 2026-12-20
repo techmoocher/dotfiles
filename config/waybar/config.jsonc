@@ -2,7 +2,6 @@
     "layer":    "top",
     "position": "top",
     "height":   51,
-    "include":  "~/.config/waybar/cpu/$(nproc --all).jsonc",
 
     "modules-left": [
         //"custom/arch",
@@ -173,8 +172,8 @@
         "max-length":     10,
         "justify":        "center",
         "format":         "󰍛  {usage}%",
-        "format-alt":     "{icons}",
-        "format-icons":   ["▁", "▂", "▃", "▄", "▅", "▆", "▇", "█"]
+        "format-icons":   ["▁", "▂", "▃", "▄", "▅", "▆", "▇", "█"],
+        "tooltip-format": "<span foreground='#FFB6C1'><b>Frequency</b></span>\n<tt>────────────────────</tt>\n<tt>Average   {avg_frequency:>5.2f} GHz\nMinimum   {min_frequency:>5.2f} GHz\nMaximum   {max_frequency:>5.2f} GHz</tt>\n\n<span foreground='#FFB6C1'><b>Load Average</b></span>\n<tt>────────────────────</tt>\n<tt>1 min     {load1:>5.2f}\n5 min     {load5:>5.2f}\n15 min    {load15:>5.2f}</tt>\n\n<span foreground='#FFB6C1'><b>Utilization</b></span>\n<tt>────────────────────</tt>\n<tt>{icons}</tt>"
     },
 
     "memory": {
@@ -190,8 +189,8 @@
         "format-medium":    "󰾅  {used:0.1f}GB",
         "format-high":      "󰓅  {used:0.1f}GB",
         "format-critical":  "  {used:0.1f}GB",
-        "format-alt":       "   {percentage}%",
-        "tooltip-format":   "   RAM: {used:0.2f}GB / {total:0.2f}GB - {percentage}%\n   SWP: {swapUsed:0.2f}GB / {swapTotal:0.2f}GB - {swapPercentage}%"
+        "unit":             "GB",
+        "tooltip-format":   "<span foreground='#FFB6C1'><b>  Memory</b></span>  [{percentage}%]\n{used:.2f} / {total:.2f} GB ({avail:.2f} GB remains)\n\n<span foreground='#FFB6C1'><b>  Swap</b></span>  [{swapPercentage}%]  -  {swapState}\n{swapUsed:.2f} / {swapTotal:.2f} G ({swapAvail:.2f} GB remains)"
     },
 
     "group/audio": {
