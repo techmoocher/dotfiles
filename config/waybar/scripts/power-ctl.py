@@ -23,7 +23,8 @@ CACHE_DIR = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "
 STATE_FILE = CACHE_DIR / "power-profile-last"
 METADATA_FILE = CACHE_DIR / "battery-metadata.json"
 METADATA_TTL = 300
-METADATA_VERSION = 1
+METADATA_RETRY = 30
+METADATA_VERSION = 2
 EXTREMES = ("performance", "power-saver")
 
 ORDER = [ "power-saver", "balanced", "performance" ]
@@ -191,9 +192,10 @@ def load_metadata(inventory):
         return None
 
     age = time.time() - cached["fetched"] if valid_number(cached.get("fetched")) else -1
-    paths, cycles = cached.get("paths"), cached.get("cycles")
+    paths, cycles, complete = cached.get("paths"), cached.get("cycles"), cached.get("complete")
     if (
-        not 0 <= age < METADATA_TTL
+        type(complete) is not bool
+        or not 0 <= age < (METADATA_TTL if complete else METADATA_RETRY)
         or cached.get("inventory") != inventory
         or not isinstance(paths, list) or not all(isinstance(path, str) for path in paths)
         or not valid_number(cached.get("full")) or not valid_number(cached.get("design"))
@@ -223,10 +225,11 @@ def save_metadata(metadata):
 
 def query_metadata(inventory):
     listed = busctl("call", *UPOWER, "org.freedesktop.UPower", "EnumerateDevices")
-    paths, batteries = [], []
+    paths, batteries, failed = [], [], False
     for path in (listed[0] if listed else []):
         if "/battery_" in path:
             props = properties(UPOWER[0], path, DEVICE)
+            failed = failed or props is None
             if props and props.get("Type") == 2 and props.get("PowerSupply") and props.get("IsPresent"):
                 paths.append(path)
                 batteries.append(props)
@@ -235,6 +238,7 @@ def query_metadata(inventory):
     metadata = {
         "version": METADATA_VERSION,
         "fetched": time.time(),
+        "complete": not failed and (bool(paths) or not inventory),
         "inventory": inventory,
         "paths": paths,
         "full": sum(float(b.get("EnergyFull") or 0) for b in batteries),

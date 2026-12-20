@@ -14,11 +14,13 @@ from pathlib import Path
 
 BASE_URL = "https://wttr.in/"
 TIMEOUT = 5
+FRESH_FOR = 1500
 SEPARATOR_MIN = 28
 LABEL_WIDTH = 15
 
 HOME = Path.home()
 CACHE_FILE = Path(os.environ.get("XDG_CACHE_HOME") or HOME / ".cache") / "waybar" / "weather.json"
+REFRESH_FILE = CACHE_FILE.parent / "weather-refresh"
 LOCATION_FILE = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config") / "waybar-weather" / "location"
 
 ICONS = {
@@ -206,9 +208,32 @@ def unavailable(override):
     }
 
 
+def refresh_requested():
+    try:
+        REFRESH_FILE.unlink()
+    except OSError:
+        return False
+    return True
+
+
+def fresh_output(key, override):
+    cached = load_cache(key)
+    if not cached or not 0 <= time.time() - cached["fetched"] < FRESH_FOR:
+        return None
+    try:
+        return render(cached["reading"], cached["fetched"], override, stale=False)
+    except Exception:
+        return None
+
+
 def main():
     override = read_override()
     key = cache_key(override)
+    output = None if refresh_requested() else fresh_output(key, override)
+    if output:
+        sys.stdout.write(json.dumps(output, ensure_ascii=False) + "\n")
+        sys.stdout.flush()
+        return
     try:
         reading = parse(fetch(override))
         fetched = time.time()

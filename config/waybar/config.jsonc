@@ -86,7 +86,7 @@
         "interval":     1800,
         "signal":       8,
         "exec-on-event": false,
-        "on-click":     "pkill -RTMIN+8 -x waybar"
+        "on-click":     "mkdir -p \"${XDG_CACHE_HOME:-$HOME/.cache}/waybar\" && touch \"${XDG_CACHE_HOME:-$HOME/.cache}/waybar/weather-refresh\"; pkill -RTMIN+8 -x waybar"
     },
 
     "tray": {
