@@ -60,7 +60,7 @@
         "format-icons":     ["󰃚", "󰃛", "󰃜", "󰃝", "󰃞", "󰃟", "󰃠"],
         "scroll-step":      5.0,
         "min-brightness":   5.0,
-        "tooltip-format":   "<span foreground='#FFB6C1'>  <b>Brightness:</b></span>  {percent}%\n<tt>────────────────────────────</tt>\n<i><span fgalpha='60%'>Click to toggle night light</span></i>",
+        "tooltip-format":   "<span foreground='#FFB6C1'> <b>Brightness:</b></span>  {percent}%\n<tt>────────────────────</tt>\n<i><span fgalpha='60%'>Click to toggle night light.</span></i>",
         "on-click":         "$HOME/.config/hypr/scripts/hyprsunset.sh toggle"
     },
 
@@ -221,7 +221,7 @@
             "car-muted":        "<span foreground='#E95678'>󰸜</span> ",
             "default-muted":    "<span foreground='#E95678'>󰝟</span> "
         },
-        "tooltip-format":   "{icon} {node_name}\nVolume: {volume}%",
+        "tooltip-format":   "<span foreground='#FFB6C1'><b>{icon}  {node_name}</b></span>  [{volume}%]",
         "scroll-step":      5.0,
         "max-volume":       100.0,
         "on-click":         "${TERMINAL:-kitty} --class waybar-audio -e wiremix",
@@ -230,12 +230,12 @@
 
     "wireplumber#source": {
         "node-type":        "Audio/Source",
-        "format":           "{icon}",
+        "format":           " {icon}",
         "format-icons": {
-            "default":          " 󰍬 ",
-            "default-muted":    "<span foreground='#E95678'>󰍭</span>"
+            "default":          "󰍬 ",
+            "default-muted":    "<span foreground='#E95678'>󰍭</span> "
         },
-        "tooltip-format":   "{icon}  {node_name}\nInput: {volume}%",
+        "tooltip-format":   "<span foreground='#FFB6C1'><b>{icon}  {node_name}</b></span>  [{volume}%]",
         "scroll-step":      5.0,
         "max-volume":       100.0,
         "on-click":         "${TERMINAL:-kitty} --class waybar-audio -e wiremix",
