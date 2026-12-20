@@ -102,7 +102,7 @@
             "weeks-pos":    "left",
             "on-scroll":    1,
             "format": {
-                "months":   "\t<span color='#f7dfe7'><b>{}</b></span>",
+                "months":   "\t<span color='#ff6fae'><b>{}</b></span>",
                 "days":     "<span color='#f2bed1'>{}</span>",
                 "weeks":    "<span color='#b2e8d8'><b>W{}</b></span>",
                 "weekdays": "<span color='#ffd8a8'><b>{}</b></span>",
@@ -110,8 +110,9 @@
             }
         },
         "actions": {
-            "on-scroll-up":   "shift_down",
-            "on-scroll-down": "shift_up"
+            "on-click":         "shift_reset",
+            "on-click-right":   "shift_up",
+            "on-click-middle":  "shift_down"
         }
     },
 
