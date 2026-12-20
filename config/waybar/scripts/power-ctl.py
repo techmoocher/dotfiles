@@ -19,7 +19,11 @@ BUSES = (
     ("net.hadess.PowerProfiles", "/net/hadess/PowerProfiles"),
 )
 SIGNAL = 9
-STATE_FILE = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "waybar" / "power-profile-last"
+CACHE_DIR = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "waybar"
+STATE_FILE = CACHE_DIR / "power-profile-last"
+METADATA_FILE = CACHE_DIR / "battery-metadata.json"
+METADATA_TTL = 300
+METADATA_VERSION = 1
 EXTREMES = ("performance", "power-saver")
 
 ORDER = [ "power-saver", "balanced", "performance" ]
@@ -159,37 +163,117 @@ def next_profile(active, available, last=None):
     return "balanced" if "balanced" in available else available[0]
 
 
+def battery_nodes():
+    try:
+        nodes = sorted(SUPPLY.iterdir())
+    except OSError:
+        return []
+
+    return [
+        node for node in nodes
+        if read(node / "type") == "Battery"
+        and (read(node / "scope") or "").lower() != "device"
+        and read_int(node / "present") != 0
+    ]
+
+
+def valid_number(value):
+    return type(value) in (int, float) and math.isfinite(value) and value >= 0
+
+
+def load_metadata(inventory):
+    try:
+        cached = json.loads(METADATA_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+    if not isinstance(cached, dict) or cached.get("version") != METADATA_VERSION:
+        return None
+
+    age = time.time() - cached["fetched"] if valid_number(cached.get("fetched")) else -1
+    paths, cycles = cached.get("paths"), cached.get("cycles")
+    if (
+        not 0 <= age < METADATA_TTL
+        or cached.get("inventory") != inventory
+        or not isinstance(paths, list) or not all(isinstance(path, str) for path in paths)
+        or not valid_number(cached.get("full")) or not valid_number(cached.get("design"))
+        or type(cycles) is not int or cycles < -1
+    ):
+        return None
+
+    return cached
+
+
+def save_metadata(metadata):
+    tmp = None
+    try:
+        METADATA_FILE.parent.mkdir(parents=True, exist_ok=True)
+        fd, tmp = tempfile.mkstemp(dir=METADATA_FILE.parent, prefix=".battery-metadata-", suffix=".tmp")
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            json.dump(metadata, handle)
+        os.replace(tmp, METADATA_FILE)
+
+    except OSError:
+        if tmp:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
+
+
+def query_metadata(inventory):
+    listed = busctl("call", *UPOWER, "org.freedesktop.UPower", "EnumerateDevices")
+    paths, batteries = [], []
+    for path in (listed[0] if listed else []):
+        if "/battery_" in path:
+            props = properties(UPOWER[0], path, DEVICE)
+            if props and props.get("Type") == 2 and props.get("PowerSupply") and props.get("IsPresent"):
+                paths.append(path)
+                batteries.append(props)
+
+    main = max(batteries, key=lambda b: float(b.get("EnergyFullDesign") or 0), default={})
+    metadata = {
+        "version": METADATA_VERSION,
+        "fetched": time.time(),
+        "inventory": inventory,
+        "paths": paths,
+        "full": sum(float(b.get("EnergyFull") or 0) for b in batteries),
+        "design": sum(float(b.get("EnergyFullDesign") or 0) for b in batteries),
+        "cycles": cycles if type(cycles := main.get("ChargeCycles")) is int and cycles >= 0 else -1,
+    }
+
+    if listed is not None:
+        save_metadata(metadata)
+
+    return metadata
+
+
+def battery_metadata():
+    inventory = [node.name for node in battery_nodes()]
+    return load_metadata(inventory) or query_metadata(inventory)
+
+
 def upower_battery():
     display = properties(UPOWER[0], f"{UPOWER[1]}/devices/DisplayDevice", DEVICE)
 
     if not display or not display.get("IsPresent") or display.get("Type") != 2:
         return None
 
-    paths = busctl("call", *UPOWER, "org.freedesktop.UPower", "EnumerateDevices")
-    batteries = []
-    for path in (paths[0] if paths else []):
-        if "/battery_" in path:
-            props = properties(UPOWER[0], path, DEVICE)
-            if props and props.get("Type") == 2 and props.get("PowerSupply") and props.get("IsPresent"):
-                batteries.append(props)
+    metadata = battery_metadata()
 
     percent = min(100, math.floor(float(display.get("Percentage") or 0) + 0.5))
     state = UPOWER_STATES.get(display.get("State"), "unknown")
     if state == "charging" and percent >= 100:
         state = "full"
 
-    full = sum(float(b.get("EnergyFull") or 0) for b in batteries)
-    design = sum(float(b.get("EnergyFullDesign") or 0) for b in batteries)
-    main = max(batteries, key=lambda b: float(b.get("EnergyFullDesign") or 0), default={})
-
     return {
         "percent": percent,
         "state": state,
         "rate": float(display.get("EnergyRate") or 0),
         "time": int(display.get("TimeToFull" if state == "charging" else "TimeToEmpty") or 0),
-        "full": full,
-        "design": design,
-        "cycles": cycles if type(cycles := main.get("ChargeCycles")) is int and cycles >= 0 else -1,
+        "full": metadata["full"],
+        "design": metadata["design"],
+        "cycles": metadata["cycles"],
     }
 
 
