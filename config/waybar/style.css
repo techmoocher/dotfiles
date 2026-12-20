@@ -203,5 +203,5 @@ tooltip label {
     transition:     background 0.2s ease;
 }
 #tray > *:hover {
-    background:     rgb(70, 58, 88);
+    background:     alpha(@fg, 0.06);
 }

@@ -91,8 +91,8 @@
     },
 
     "tray": {
-        "icon-size": 12,
-        "spacing": 10
+        "icon-size": 16,
+        "spacing": 8
     },
 
     // CENTER
@@ -274,6 +274,6 @@
     "custom/power": {
         "format":         "",
         "on-click":       "wlogout",
-        "tooltip-format": "Power"
+        "tooltip-format": "Power Menu"
     }
 }
