@@ -1,36 +1,36 @@
 {
     "label" : "lock",
-    "action" : "hyprlock || loginctl lock-session",
+    "action" : "loginctl lock-session",
     "text" : "Get out! 󰱪",
     "keybind" : "l"
 }
 {
     "label" : "hibernate",
-    "action" : "systemctl hibernate || loginctl hibernate",
+    "action" : "systemctl hibernate",
     "text" : "Enter cryostasis ",
     "keybind" : "h"
 }
 {
     "label" : "logout",
-    "action" : "hyprctl clients -j | jq -r '.[].pid' | xargs kill; pkill Hyprland || pkill sway || pkill niri || hyprctl dispatch exit || loginctl terminate-user $USER",
+    "action" : "uwsm check is-active 2>/dev/null && uwsm stop || hyprctl dispatch 'hl.dsp.exit()'",
     "text" : "Coup d'état ",
     "keybind" : "q"
 }
 {
     "label" : "shutdown",
-    "action" : "hyprctl clients -j | jq -r '.[].pid' | xargs kill; systemctl poweroff || loginctl poweroff",
+    "action" : "systemctl poweroff",
     "text" : "Pull out the plug 󰚛",
     "keybind" : "s"
 }
 {
     "label" : "suspend",
-    "action" : "systemctl suspend || loginctl suspend",
+    "action" : "systemctl suspend",
     "text" : "Bedtime! 󰒲",
     "keybind" : "u"
 }
 {
     "label" : "reboot",
-    "action" : "hyprctl clients -j | jq -r '.[].pid' | xargs kill; systemctl reboot || loginctl reboot",
+    "action" : "systemctl reboot",
     "text" : "See ya in a sec... 󰑐",
     "keybind" : "r"
 }
