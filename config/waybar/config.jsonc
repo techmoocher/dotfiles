@@ -190,7 +190,7 @@
         "format-high":      "󰓅  {used:0.1f}GB",
         "format-critical":  "  {used:0.1f}GB",
         "unit":             "GB",
-        "tooltip-format":   "<span foreground='#FFB6C1'><b>  Memory</b></span>  [{percentage}%]\n{used:.2f} / {total:.2f} GB ({avail:.2f} GB remains)\n\n<span foreground='#FFB6C1'><b>  Swap</b></span>  [{swapPercentage}%]  -  {swapState}\n{swapUsed:.2f} / {swapTotal:.2f} G ({swapAvail:.2f} GB remains)"
+        "tooltip-format":   "<span foreground='#FFB6C1'><b>   Memory</b></span>  [{percentage}%]\n{used:.2f} / {total:.2f} GB ({avail:.2f} GB remains)\n\n<span foreground='#FFB6C1'><b>   Swap</b></span>  [{swapPercentage}%]  -  {swapState}\n{swapUsed:.2f} / {swapTotal:.2f} G ({swapAvail:.2f} GB remains)"
     },
 
     "group/audio": {
