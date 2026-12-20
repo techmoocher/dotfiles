@@ -31,25 +31,28 @@
         "justify":    "center",
         "format":     "󰣇",
         "tooltip":    false,
-        "on-click":   "kitty --class 'floating-term' -e sh -c '$HOME/.config/waybar/scripts/sys-info.sh'"
+        "on-click":   "$HOME/.config/waybar/scripts/system-monitor.sh"
     },
 
     "hyprland/window": {
-        "max-length":   15,
-        "justify":      "center",
-        "format":       "󰣇  {class}",
-        "on-click":     "kitty --class 'sys-info' -e sh -c '$HOME/.config/waybar/scripts/sys-info.sh'",
+        "max-length":       15,
+        "justify":          "center",
+        "format":           "󰣆  {class}",
+        "tooltip-format":   "{title}",
+        "separate-outputs": true,
+        "on-click":         "$HOME/.config/waybar/scripts/system-monitor.sh",
         "rewrite": {
             // "<icon>  <class>"
-            "󰣇  kitty":                     "   kitty",
-            "󰣇  firefox-developer-edition": "󰈹   Firefox Dev",
-            "󰣇  firefox":                   "󰈹   Firefox",
-            "󰣇  librewolf":                 "󰈹   LibreWolf",
-            "󰣇  sublime_text":              "   Sublime Text",
-            "󰣇  org.pwmt.zathura":          "󰈙   Zathura",
-            "󰣇  com.anthropic.Claude":      "   Claude",
-            "󰣇  com.microsoft.VSCode":      "   VSCode",
-            "󰣇  org.keepassxc.KeePassXC":   "󰣇   KeePassXC"
+            "󰣆  ":                          "󰣇  Desktop",
+            "󰣆  kitty":                     "  kitty",
+            "󰣆  firefox-developer-edition": "󰈹  Firefox Dev",
+            "󰣆  firefox":                   "󰈹  Firefox",
+            "󰣆  librewolf":                 "󰈹  LibreWolf",
+            "󰣆  sublime_text":              "  Sublime Text",
+            "󰣆  org.pwmt.zathura":          "󰈙  Zathura",
+            "󰣆  com.anthropic.Claude":      "  Claude",
+            "󰣆  com.microsoft.VSCode":      "  VSCode",
+            "󰣆  org.keepassxc.KeePassXC":   "󰣇  KeePassXC"
         }
     },
 

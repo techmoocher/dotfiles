@@ -58,16 +58,26 @@ window#waybar {
 }
 
 #workspaces button {
-    color:              @inactive;
-    padding:            0 6px;
+    color:              @fg;
+    padding:            0;
+    margin:             0;
+    min-width:          28px;
+    min-height:         28px;
+    border-radius:      999px;
     font-size:          20px;
 }
+#workspaces button.empty {
+    color:              @inactive;
+}
 #workspaces button.active {
-    color:              @accent;
+    background:         @accent;
+    color:              @bg;
+}
+#workspaces button.urgent {
+    color:              @warning;
 }
 #workspaces button:hover {
     box-shadow:         0 0 6px 2px alpha(@accent, 0.4);
-    border-radius:      20px;
 }
 #workspaces button.active:hover {
     background:         @accent;

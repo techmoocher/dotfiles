@@ -134,10 +134,10 @@ thread_text = { color = "#a6e3a1" }
 [[row]]
   ratio = 30
   [[row.child]]
-    ratio = 80
+    ratio = 70
     type  = "cpu"
   [[row.child]]
-    ratio = 20
+    ratio = 30
     type  = "battery"
 [[row]]
   ratio = 40
