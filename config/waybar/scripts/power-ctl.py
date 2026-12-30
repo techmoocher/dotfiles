@@ -53,7 +53,6 @@ CRITICAL = 15
 ACCENT = "#FFB6C1"
 COLORS = { "warning": "#F6C177", "critical": "#E95678" }
 LABEL_WIDTH = 13
-SEPARATOR_MIN = 28
 
 UPOWER_STATES = {
     1: "charging", 2: "discharging", 3: "discharging",
@@ -353,11 +352,10 @@ def format_time(seconds):
 
 def rows_block(rows):
     lines = [f"{label:<{LABEL_WIDTH}}{value}" for label, value in rows]
-    rule = "─" * max(SEPARATOR_MIN, *(len(line) for line in lines))
 
-    return "<tt>" + "\n".join([rule, *(escape(line, quote=False) for line in lines), rule]) + "</tt>"
+    return "<tt>" + "\n".join(escape(line, quote=False) for line in lines) + "</tt>"
 
-def footer(target):
+def hint(target):
     return f"\n<i><span fgalpha='60%'>Click to switch to {NAMES.get(target, escape(target))}</span></i>" if target else ""
 
 def profile_name(active):
@@ -375,7 +373,7 @@ def render():
             return {"text": "", "class": ["no-profile", "standalone"]}
 
         heading = f"<b><span foreground='{ACCENT}'>Power profile</span></b>"
-        tooltip = heading + "\n" + rows_block([("Profile", profile_name(active))]) + footer(target)
+        tooltip = heading + hint(target) + "\n\n" + rows_block([("Profile", profile_name(active))])
         icon = PROFILE_ICONS.get(active, BALANCED)
         return {"text": icon, "tooltip": tooltip, "class": [*classes, "standalone"]}
 
@@ -420,7 +418,7 @@ def render():
     badge = PROFILE_ICONS.get(active)
     status = f"{badge}  {HEADINGS[state]}" if badge else HEADINGS[state]
     heading = f"<span foreground='{ACCENT}'><b>{status}</b></span>"
-    tooltip = heading + "\n" + rows_block(rows) + footer(target)
+    tooltip = heading + hint(target) + "\n\n" + rows_block(rows)
 
     return {"text": f"{icon} {percent}%", "tooltip": tooltip, "class": classes}
 
