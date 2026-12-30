@@ -273,6 +273,6 @@
     "custom/power": {
         "format":         "",
         "on-click":       "wlogout || notify-send -u normal 'Power menu' 'wlogout failed to start'",
-        "tooltip-format": "Power Menu"
+        "tooltip-format": "Power"
     }
 }
