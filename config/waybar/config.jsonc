@@ -62,7 +62,7 @@
         "format-icons":     ["󰃚", "󰃛", "󰃜", "󰃝", "󰃞", "󰃟", "󰃠"],
         "scroll-step":      5.0,
         "min-brightness":   5.0,
-        "tooltip-format":   "<span foreground='#FFB6C1'> <b>Brightness:</b></span>  {percent}%\n<tt>────────────────────</tt>\n<i><span fgalpha='60%'>Click to toggle night light.</span></i>",
+        "tooltip-format":   "<span foreground='#FFB6C1'> <b>Brightness:</b></span>  {percent}%\n<i><span fgalpha='60%'>Click to toggle night light.</span></i>",
         "on-click":         "$HOME/.config/hypr/scripts/hyprsunset.sh toggle"
     },
 
@@ -173,7 +173,7 @@
         "justify":        "center",
         "format":         "󰍛  {usage}%",
         "format-icons":   ["▁", "▂", "▃", "▄", "▅", "▆", "▇", "█"],
-        "tooltip-format": "<span foreground='#FFB6C1'><b>Frequency</b></span>\n<tt>────────────────────</tt>\n<tt>Average   {avg_frequency:>5.2f} GHz\nMinimum   {min_frequency:>5.2f} GHz\nMaximum   {max_frequency:>5.2f} GHz</tt>\n\n<span foreground='#FFB6C1'><b>Load Average</b></span>\n<tt>────────────────────</tt>\n<tt>1 min     {load1:>5.2f}\n5 min     {load5:>5.2f}\n15 min    {load15:>5.2f}</tt>\n\n<span foreground='#FFB6C1'><b>Utilization</b></span>\n<tt>────────────────────</tt>\n<tt>{icons}</tt>"
+        "tooltip-format": "<span foreground='#FFB6C1'><b>Frequency</b></span>\n<tt>Average   {avg_frequency:>5.2f} GHz\nMinimum   {min_frequency:>5.2f} GHz\nMaximum   {max_frequency:>5.2f} GHz</tt>\n\n<span foreground='#FFB6C1'><b>Load Average</b></span>\n<tt>1 min     {load1:>5.2f}\n5 min     {load5:>5.2f}\n15 min    {load15:>5.2f}</tt>\n\n<span foreground='#FFB6C1'><b>Utilization</b></span>\n<tt>{icons}</tt>"
     },
 
     "memory": {
@@ -190,7 +190,7 @@
         "format-high":      "󰓅  {used:0.1f}GB",
         "format-critical":  "  {used:0.1f}GB",
         "unit":             "GB",
-        "tooltip-format":   "<span foreground='#FFB6C1'><b>   Memory</b></span>  [{percentage}%]\n{used:.2f} / {total:.2f} GB ({avail:.2f} GB remains)\n\n<span foreground='#FFB6C1'><b>   Swap</b></span>  [{swapPercentage}%]  -  {swapState}\n{swapUsed:.2f} / {swapTotal:.2f} G ({swapAvail:.2f} GB remains)"
+        "tooltip-format":   "<span foreground='#FFB6C1'><b>   Memory</b></span>  [{percentage}%]\n{used:.2f} / {total:.2f} GB ({avail:.2f} GB remains)\n\n<span foreground='#FFB6C1'><b>   Swap</b></span>  [{swapPercentage}%]  -  {swapState}\n{swapUsed:.2f} / {swapTotal:.2f} GB ({swapAvail:.2f} GB remains)"
     },
 
     "group/audio": {
