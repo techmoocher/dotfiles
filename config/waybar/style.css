@@ -1,11 +1,14 @@
-@define-color fg        #FFFFFF;
-@define-color negative  #E95678;
-@define-color warning   #F6C177;
-@define-color inactive  #817C9C;
-@define-color accent    #FFB6C1;
-@define-color highlight #FFD3DB;
-@define-color bg        #191724;
-@define-color bg_hover  #322B42;
+@define-color fg          #FFFFFF;
+@define-color negative    #E95678;
+@define-color warning     #F6C177;
+@define-color inactive    #817C9C;
+@define-color accent      #FFB6C1;
+@define-color highlight   #FFD3DB;
+@define-color bg          #191724;
+@define-color bg_hover    #322B42;
+@define-color accent_dark #7A3E48;
+@define-color urgent      #FF6B6B;
+@define-color urgent_dark #B71C1C;
 
 * {
     border:           none;
@@ -74,10 +77,18 @@ window#waybar {
     color:              @bg;
 }
 #workspaces button.urgent {
-    color:              @warning;
+    color:              @urgent;
 }
 #workspaces button:hover {
+    background:         @fg;
+    color:              @accent_dark;
     box-shadow:         0 0 6px 2px alpha(@accent, 0.4);
+}
+#workspaces button.empty:hover {
+    color:              @bg;
+}
+#workspaces button.urgent:hover {
+    color:              @urgent_dark;
 }
 #workspaces button.active:hover {
     background:         @accent;
